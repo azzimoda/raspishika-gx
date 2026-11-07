@@ -341,26 +341,6 @@ func isAdmin(ctx context.Context, b *bot.Bot, update *models.Update) (bool, erro
 	return chatMember.Type == models.ChatMemberTypeAdministrator || chatMember.Type == models.ChatMemberTypeOwner, nil
 }
 
-func setGroupOrTeacherAndCached(ctx context.Context, groupOrTeacher string, cached bool) {
-	if ctx == nil {
-		return
-	}
-
-	groupOrTeacherValue := ctx.Value(keyGroupOrTeacher)
-	if p, ok := groupOrTeacherValue.(*string); ok {
-		*p = groupOrTeacher
-	} else {
-		log.Warn().Msg("groupOrTeacherValue is not a string pointer")
-	}
-
-	cachedValue := ctx.Value(keyCached)
-	if p, ok := cachedValue.(*bool); ok {
-		*p = cached
-	} else {
-		log.Warn().Msg("cachedValue is not a bool pointer")
-	}
-}
-
 func shortenText(text string, maxLength int) string {
 	if len(text) > maxLength {
 		return text[:maxLength-2] + "…"

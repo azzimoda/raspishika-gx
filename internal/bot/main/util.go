@@ -35,7 +35,7 @@ func addHandlerCtxErr(ctx context.Context, err error) {
 }
 
 func sendChatActionTyping(ctx context.Context, b *bot.Bot, chatID any, messageThreadID int) context.CancelFunc {
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 
 	go func() {
 		ticker := time.NewTicker(4 * time.Second)
@@ -47,7 +47,6 @@ func sendChatActionTyping(ctx context.Context, b *bot.Bot, chatID any, messageTh
 				MessageThreadID: messageThreadID,
 				Action:          models.ChatActionTyping,
 			}); err != nil {
-				addHandlerCtxErr(ctx, err)
 				log.Error().Err(err).Msg("Failed to send chat action")
 				return
 			}
@@ -64,7 +63,6 @@ func sendChatActionTyping(ctx context.Context, b *bot.Bot, chatID any, messageTh
 }
 
 func (h *handler) ReportChat(chat *model.Chat) reporter.ReportBuilder {
-
 	r := h.Report()
 	if chat == nil {
 		return r
@@ -72,4 +70,24 @@ func (h *handler) ReportChat(chat *model.Chat) reporter.ReportBuilder {
 	return r.Debug("chatID", chat.PeerID).Debug("username", refutil.DerefOrTypeDefault(chat.UserName)).
 		Debug("group", refutil.DerefOrTypeDefault(chat.GroupName)).
 		Platform(chat.Platform)
+}
+
+func setCtxGroupOrTeacherAndCached(ctx context.Context, groupOrTeacher string, cached bool) {
+	if ctx == nil {
+		return
+	}
+
+	groupOrTeacherValue := ctx.Value(keyGroupOrTeacher)
+	if p, ok := groupOrTeacherValue.(*string); ok {
+		*p = groupOrTeacher
+	} else {
+		log.Warn().Msg("groupOrTeacherValue is not a string pointer")
+	}
+
+	cachedValue := ctx.Value(keyCached)
+	if p, ok := cachedValue.(*bool); ok {
+		*p = cached
+	} else {
+		log.Warn().Msg("cachedValue is not a bool pointer")
+	}
 }

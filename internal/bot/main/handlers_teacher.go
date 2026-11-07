@@ -131,15 +131,13 @@ func (h *handler) handleTextTeacherName(ctx context.Context, b *bot.Bot, update 
 }
 
 func (h *handler) handleCQTeacher(ctx context.Context, b *bot.Bot, update *models.Update) {
-
 	log.Debug().Msg("Handling CQ teacher...")
 
 	// Acknowledge immediately to stop the button spinner.
 	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{CallbackQueryID: update.CallbackQuery.ID})
 
 	message := update.CallbackQuery.Message.Message
-	_, err := botutil.DeleteMessage(ctx, b, message)
-	addHandlerCtxErr(ctx, err)
+	botutil.DeleteMessage(ctx, b, message)
 
 	stop := sendChatActionTyping(ctx, b, message.Chat.ID, message.MessageThreadID)
 	defer stop()
@@ -205,7 +203,7 @@ func (h *handler) sendTeacherSchedule(
 	}
 	log.Trace().Bool("old", schedule.IsOld).Msg("Got teacher schedule")
 
-	setGroupOrTeacherAndCached(ctx, string(teacher.Name), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(teacher.Name), schedule.IsOld)
 
 	imageFilename, imageData, err := h.Schedule.PrepareScheduleImage(ctx, schedule)
 	if err != nil {

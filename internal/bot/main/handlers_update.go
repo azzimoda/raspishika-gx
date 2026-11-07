@@ -98,7 +98,7 @@ func (h *handler) handleCQUpdateWeek(ctx context.Context, b *bot.Bot, update *mo
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
 
 	_, imageData, err := h.Schedule.PrepareScheduleImage(ctx, schedule)
 	if err != nil {
@@ -195,7 +195,7 @@ func (h *handler) handleCQUpdateTomorrow(ctx context.Context, b *bot.Bot, update
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
 
 	tomorrow := schedule.Tomorrow(time.Now())
 
@@ -307,7 +307,7 @@ func (h *handler) handleCQUpdateToday(ctx context.Context, b *bot.Bot, update *m
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
 
 	today := schedule.Today()
 

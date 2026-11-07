@@ -83,7 +83,7 @@ func (h *handler) handleCmdWeek(ctx context.Context, b *bot.Bot, update *models.
 	}
 	log.Trace().Msg("Got schedule")
 
-	setGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
 
 	imageFilename, imageData, err := h.Schedule.PrepareScheduleImage(ctx, schedule)
 	if err != nil {
@@ -161,7 +161,7 @@ func (h *handler) handleCmdTomorrow(ctx context.Context, b *bot.Bot, update *mod
 
 		// Try to serve a stale cached schedule when the API is unavailable.
 		if stale := h.staleScheduleFor(ctx, conf); stale != nil {
-			setGroupOrTeacherAndCached(ctx, string(*chat.GroupName), true)
+			setCtxGroupOrTeacherAndCached(ctx, string(*chat.GroupName), true)
 
 			idx := 1
 			if time.Now().Weekday() == time.Sunday {
@@ -195,7 +195,7 @@ func (h *handler) handleCmdTomorrow(ctx context.Context, b *bot.Bot, update *mod
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
 
 	tomorrow := schedule.Tomorrow(time.Now())
 
@@ -290,7 +290,7 @@ func (h *handler) handleCmdToday(ctx context.Context, b *bot.Bot, update *models
 
 		// Try to serve a stale cached schedule when the API is unavailable.
 		if stale := h.staleScheduleFor(ctx, conf); stale != nil {
-			setGroupOrTeacherAndCached(ctx, string(*chat.GroupName), true)
+			setCtxGroupOrTeacherAndCached(ctx, string(*chat.GroupName), true)
 
 			text := botutil.MsgStaleSchedule + "\n\n" + formatDayDynamicHTML(conf.Name(), stale.Today(), time.Now())
 
@@ -320,7 +320,7 @@ func (h *handler) handleCmdToday(ctx context.Context, b *bot.Bot, update *models
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(*chat.GroupName), schedule.IsOld)
 
 	today := schedule.Today()
 
@@ -424,7 +424,7 @@ func (h *handler) handleTextQuickGroup(ctx context.Context, b *bot.Bot, update *
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, string(groupName), schedule.IsOld)
 
 	imageFilename, imageData, err := h.Schedule.PrepareScheduleImage(ctx, schedule)
 	if err != nil {
@@ -677,7 +677,7 @@ func (h *handler) trySendStaleWeek(ctx context.Context, b *bot.Bot, chat *model.
 	if stale == nil {
 		return false
 	}
-	setGroupOrTeacherAndCached(ctx, groupOrTeacher, true)
+	setCtxGroupOrTeacherAndCached(ctx, groupOrTeacher, true)
 
 	imageFilename, imageData, err := h.Schedule.PrepareScheduleImage(ctx, stale)
 	if err != nil {

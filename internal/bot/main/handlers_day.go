@@ -16,37 +16,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// resolveScheduleTarget builds the schedule config and the schedule-page link
-// for a callback value (a group name or a numeric teacher ID).
-func (h *handler) resolveScheduleTarget(ctx context.Context, value string, isTeacher, darkMode bool) (model.ScheduleConfig, string, error) {
-	if isTeacher {
-		teacher, err := h.Schedule.GetTeacherByNameOrID(ctx, value)
-		if err != nil {
-			return model.ScheduleConfig{}, "", err
-		}
-		return model.TeacherScheduleConfig(teacher, darkMode), botutil.TeacherSchedulePageURL(ctx, h.Schedule, teacher), nil
-	}
-
-	group, err := h.Schedule.GetGroupByName(ctx, model.GroupName(value))
-	if err != nil {
-		return model.ScheduleConfig{}, "", err
-	}
-	conf := model.GroupScheduleConfig(group, darkMode)
-	return conf, botutil.SchedulePageURL(conf, nil), nil
-}
-
-// chatDarkMode returns the dark mode preference of the chat from context,
-// falling back to light mode when the chat is absent.
-func (h *handler) chatDarkMode(ctx context.Context) bool {
-	chat, ok := ctx.Value(keyChat).(*model.Chat)
-	if !ok {
-		log.Warn().Msg("Failed to get chat to get color mode, using light mode")
-		addHandlerCtxErr(ctx, ErrNoChatContext)
-		return false
-	}
-	return chat.DarkMode
-}
-
 // handleCQUpdateDay is the callback handler for opening or navigating between
 // schedule days. When the source message is a week photo it sends a new text
 // message (and deletes the photo); when the source is a day text message it
@@ -113,7 +82,7 @@ func (h *handler) handleCQUpdateDay(ctx context.Context, b *bot.Bot, update *mod
 		idx = total - 1
 	}
 
-	setGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
 
 	text := formatDayHTML(conf.Name(), schedule.Days[idx])
 	if isTodayDay(schedule.Days[idx]) {
@@ -210,7 +179,7 @@ func (h *handler) handleCQOpenWeek(ctx context.Context, b *bot.Bot, update *mode
 		return
 	}
 
-	setGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
+	setCtxGroupOrTeacherAndCached(ctx, conf.Name(), schedule.IsOld)
 
 	imageFilename, imageData, err := h.Schedule.PrepareScheduleImage(ctx, schedule)
 	if err != nil {
@@ -246,4 +215,39 @@ func (h *handler) handleCQOpenWeek(ctx context.Context, b *bot.Bot, update *mode
 
 	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{CallbackQueryID: callbackQueryID})
 	log.Info().Msg("Handled CQ open week")
+}
+
+// chatDarkMode returns the dark mode preference of the chat from context,
+// falling back to light mode when the chat is absent.
+func (h *handler) chatDarkMode(ctx context.Context) bool {
+	chat, ok := ctx.Value(keyChat).(*model.Chat)
+	if !ok {
+		log.Warn().Msg("Failed to get chat to get color mode, using light mode")
+		addHandlerCtxErr(ctx, ErrNoChatContext)
+		return false
+	}
+	return chat.DarkMode
+}
+
+// resolveScheduleTarget builds the schedule config and the schedule-page link
+// for a callback value (a group name or a numeric teacher ID).
+func (h *handler) resolveScheduleTarget(
+	ctx context.Context,
+	value string,
+	isTeacher, darkMode bool,
+) (model.ScheduleConfig, string, error) {
+	if isTeacher {
+		teacher, err := h.Schedule.GetTeacherByNameOrID(ctx, value)
+		if err != nil {
+			return model.ScheduleConfig{}, "", err
+		}
+		return model.TeacherScheduleConfig(teacher, darkMode), botutil.TeacherSchedulePageURL(ctx, h.Schedule, teacher), nil
+	}
+
+	group, err := h.Schedule.GetGroupByName(ctx, model.GroupName(value))
+	if err != nil {
+		return model.ScheduleConfig{}, "", err
+	}
+	conf := model.GroupScheduleConfig(group, darkMode)
+	return conf, botutil.SchedulePageURL(conf, nil), nil
 }
