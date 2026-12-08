@@ -84,7 +84,7 @@ func NewWithScraper(scraperAPI service.APIClient) (*App, error) {
 			// list keeps being re-probed even while justray wins, so "which proxy
 			// am I actually on" was unanswerable from a production log.
 			log.Info().Str("proxy", p).Msg("Telegram bot using proxy")
-			services.ProxyFailTracker.SetActive(p)
+			services.Proxy.SetActive(p)
 			return mainbot.New(services, p, appReporter, onActivity)
 		},
 		services.Proxy,
@@ -92,9 +92,9 @@ func NewWithScraper(scraperAPI service.APIClient) (*App, error) {
 	broadcast := service.NewBroadcastService(
 		messenger.NewTelegram(
 			func() *bot.Bot { return mainBot.Bot },
-			messenger.WithProxyAccessor(func() string { return services.ProxyFailTracker.Active() }),
+			messenger.WithProxyAccessor(func() string { return services.Proxy.Active() }),
 			messenger.WithNetworkFailureHook(func(err error, proxyAddr string) {
-				if proxyAddr != "" && services.ProxyFailTracker.Ban(proxyAddr) {
+				if proxyAddr != "" && services.Proxy.Ban(proxyAddr) {
 					log.Warn().Str("proxy", proxyAddr).Err(err).Msg("Proxy banned after repeated send failures")
 				}
 				mainBot.Restart()

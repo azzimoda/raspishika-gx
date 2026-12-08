@@ -8,13 +8,12 @@ import (
 
 	"github.com/azzimoda/go-tg-proxy/proxy"
 	"github.com/azzimoda/raspishika-gx/internal/browser"
-	"github.com/azzimoda/raspishika-gx/internal/proxyfail"
 	"github.com/azzimoda/raspishika-gx/internal/repository"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 )
 
-func newProxyService() (*proxy.Service, *proxyfail.FailTracker) {
-	tracker := proxyfail.NewFailTracker(viper.GetDuration(config.KeyProxyBanCooldown))
+func newProxyService() *proxy.Service {
+	tracker := proxy.NewFailTracker(viper.GetDuration(config.KeyProxyBanCooldown))
 	justrayAddr := viper.GetString(config.KeyJustrayProxyAddr)
 	source := newJustrayFirstSource(
 		justrayAddr,
@@ -22,12 +21,12 @@ func newProxyService() (*proxy.Service, *proxyfail.FailTracker) {
 	)
 	// The pool only ranks by reported latency, so justray has to win the check
 	// to be used first, not merely appear first in the source list.
-	checker := newJustrayFirstChecker(justrayAddr, proxyfail.BanChecker{
+	checker := newJustrayFirstChecker(justrayAddr, proxy.BanChecker{
 		Checker: proxy.TelegramChecker{},
 		Tracker: tracker,
 	})
-	service := proxy.NewService(source, proxy.WithChecker(checker))
-	return service, tracker
+	service := proxy.NewService(source, proxy.WithChecker(checker), proxy.WithFailTracker(tracker))
+	return service
 }
 
 func NewServices(ctx context.Context, container *repository.Container, scraperAPI APIClient) (*Services, error) {
@@ -37,13 +36,12 @@ func NewServices(ctx context.Context, container *repository.Container, scraperAP
 		return nil, fmt.Errorf("browser: %w", err)
 	}
 
-	proxyService, proxyTracker := newProxyService()
+	proxyService := newProxyService()
 
 	return &Services{
-		Browser:          browser,
-		Proxy:            proxyService,
-		ProxyFailTracker: proxyTracker,
-		Chat:             NewChatService(container.Chat),
+		Browser: browser,
+		Proxy:   proxyService,
+		Chat:    NewChatService(container.Chat),
 		Schedule:         NewScheduleService(scraperAPI, browser, container.Schedule),
 		Stats:            NewStatsService(container.Log, container.Chat),
 	}, nil
@@ -52,22 +50,20 @@ func NewServices(ctx context.Context, container *repository.Container, scraperAP
 // NewAdminServices builds the services the admin bot needs (proxy, chat,
 // schedule lookups, statistics) without the screenshot browser.
 func NewAdminServices(ctx context.Context, container *repository.Container, scraperAPI APIClient) (*Services, error) {
-	proxyService, proxyTracker := newProxyService()
+	proxyService := newProxyService()
 
 	return &Services{
-		Proxy:            proxyService,
-		ProxyFailTracker: proxyTracker,
-		Chat:             NewChatService(container.Chat),
+		Proxy: proxyService,
+		Chat:  NewChatService(container.Chat),
 		Schedule:         NewScheduleService(scraperAPI, nil, container.Schedule),
 		Stats:            NewStatsService(container.Log, container.Chat),
 	}, nil
 }
 
 type Services struct {
-	Browser          *browser.ChromedpBrowser
-	Proxy            *proxy.Service
-	ProxyFailTracker *proxyfail.FailTracker
-	Chat             *ChatService
+	Browser *browser.ChromedpBrowser
+	Proxy   *proxy.Service
+	Chat    *ChatService
 	Schedule         *ScheduleService
 	Stats            *StatsService
 }
