@@ -472,7 +472,7 @@ func (s *BroadcastService) sendPairNotificatins(
 
 			continue
 		}
-		text := fmt.Sprintf("Следующая пара в %s, кабинет %s:\n%s\n%s",
+		text := fmt.Sprintf("Следующая пара в %s, кабинет %s:\n    <b>%s</b>\n    %s",
 			pair.StartTime, pair.Classroom, pair.Discipline, pair.Teacher)
 		for _, queued := range grouped[schedule.Config.Group.GroupName] {
 			chat, checkErr := s.currentRecipient(ctx, queued, model.BPair)
