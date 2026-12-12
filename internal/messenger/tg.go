@@ -8,6 +8,7 @@ import (
 
 	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
 	"github.com/azzimoda/raspishika-gx/pkg/metrics"
+
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 )

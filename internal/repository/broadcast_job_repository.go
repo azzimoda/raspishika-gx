@@ -7,10 +7,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-
-	"github.com/azzimoda/raspishika-gx/internal/model"
 )
 
 // BroadcastJobRepository stores manual mass-broadcast jobs. Rows are collected

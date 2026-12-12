@@ -7,6 +7,7 @@ import (
 
 	"github.com/azzimoda/raspishika-gx/internal/apiclient"
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"github.com/rs/zerolog/log"
 )
 

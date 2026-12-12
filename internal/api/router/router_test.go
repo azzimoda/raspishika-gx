@@ -8,6 +8,7 @@ import (
 
 	"github.com/azzimoda/raspishika-gx/internal/api/handler"
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 )

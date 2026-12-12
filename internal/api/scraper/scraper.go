@@ -15,9 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"github.com/SyNdicateFoundation/legitagent"
 	"github.com/avast/retry-go/v5"
-	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/corpix/uarand"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/text/encoding/charmap"

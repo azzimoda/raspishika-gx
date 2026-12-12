@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/azzimoda/raspishika-gx/internal/app"
 	"github.com/azzimoda/raspishika-gx/internal/fakescraper"
+
 	"github.com/rs/zerolog/log"
 )
 

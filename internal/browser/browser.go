@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/rs/zerolog/log"

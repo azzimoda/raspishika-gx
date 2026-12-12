@@ -15,11 +15,12 @@ import (
 	"sync"
 	"time"
 
+	vkbotutil "github.com/azzimoda/raspishika-gx/internal/vkbot/util"
+
 	"github.com/SevereCloud/vksdk/v3/api"
 	"github.com/SevereCloud/vksdk/v3/api/params"
 	"github.com/SevereCloud/vksdk/v3/events"
 	"github.com/SevereCloud/vksdk/v3/longpoll-bot"
-	vkbotutil "github.com/azzimoda/raspishika-gx/internal/vkbot/util"
 	"github.com/rs/zerolog/log"
 )
 

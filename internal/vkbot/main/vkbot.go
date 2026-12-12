@@ -20,6 +20,7 @@ import (
 	vkclient "github.com/azzimoda/raspishika-gx/internal/vkbot/client"
 	vkbotutil "github.com/azzimoda/raspishika-gx/internal/vkbot/util"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 	"gorm.io/gorm"

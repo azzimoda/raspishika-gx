@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/go-telegram/bot/models"
-	"github.com/spf13/viper"
-
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/logger"
+
+	"github.com/go-telegram/bot/models"
+	"github.com/spf13/viper"
 )
 
 func Test_commandMatchFunction(t *testing.T) {

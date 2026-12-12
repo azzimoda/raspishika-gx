@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"golang.org/x/text/encoding/charmap"
 )
 

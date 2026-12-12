@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/spf13/viper"
 )
 

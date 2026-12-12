@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/rs/zerolog/log"
-
 	"github.com/azzimoda/go-tg-proxy/proxyutil"
+
+	"github.com/rs/zerolog/log"
 )
 
 // Defaults for the rotator loop.

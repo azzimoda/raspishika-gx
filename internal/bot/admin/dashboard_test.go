@@ -10,6 +10,7 @@ import (
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/repository"
 	"github.com/azzimoda/raspishika-gx/internal/service"
+
 	"github.com/go-telegram/bot/models"
 )
 

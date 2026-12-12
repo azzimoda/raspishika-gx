@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"os"
 	"os/signal"
 	"sort"
@@ -27,6 +28,7 @@ import (
 	"github.com/azzimoda/raspishika-gx/pkg/database"
 	"github.com/azzimoda/raspishika-gx/pkg/logger"
 	"github.com/azzimoda/raspishika-gx/pkg/metrics"
+
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/prometheus/client_golang/prometheus"
@@ -35,7 +37,6 @@ import (
 	"github.com/spf13/viper"
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
-	"net/http"
 )
 
 // New creates the app with the default API client from configuration.

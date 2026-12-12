@@ -8,6 +8,7 @@ import (
 	"github.com/azzimoda/raspishika-gx/internal/apiclient"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )

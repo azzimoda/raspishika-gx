@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/spf13/viper"
-
 	"github.com/azzimoda/go-tg-proxy/proxy"
 	"github.com/azzimoda/raspishika-gx/internal/browser"
 	"github.com/azzimoda/raspishika-gx/internal/repository"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
+	"github.com/spf13/viper"
 )
 
 func newProxyService() *proxy.Service {
@@ -39,11 +39,11 @@ func NewServices(ctx context.Context, container *repository.Container, scraperAP
 	proxyService := newProxyService()
 
 	return &Services{
-		Browser: browser,
-		Proxy:   proxyService,
-		Chat:    NewChatService(container.Chat),
-		Schedule:         NewScheduleService(scraperAPI, browser, container.Schedule),
-		Stats:            NewStatsService(container.Log, container.Chat),
+		Browser:  browser,
+		Proxy:    proxyService,
+		Chat:     NewChatService(container.Chat),
+		Schedule: NewScheduleService(scraperAPI, browser, container.Schedule),
+		Stats:    NewStatsService(container.Log, container.Chat),
 	}, nil
 }
 
@@ -53,19 +53,19 @@ func NewAdminServices(ctx context.Context, container *repository.Container, scra
 	proxyService := newProxyService()
 
 	return &Services{
-		Proxy: proxyService,
-		Chat:  NewChatService(container.Chat),
-		Schedule:         NewScheduleService(scraperAPI, nil, container.Schedule),
-		Stats:            NewStatsService(container.Log, container.Chat),
+		Proxy:    proxyService,
+		Chat:     NewChatService(container.Chat),
+		Schedule: NewScheduleService(scraperAPI, nil, container.Schedule),
+		Stats:    NewStatsService(container.Log, container.Chat),
 	}, nil
 }
 
 type Services struct {
-	Browser *browser.ChromedpBrowser
-	Proxy   *proxy.Service
-	Chat    *ChatService
-	Schedule         *ScheduleService
-	Stats            *StatsService
+	Browser  *browser.ChromedpBrowser
+	Proxy    *proxy.Service
+	Chat     *ChatService
+	Schedule *ScheduleService
+	Stats    *StatsService
 }
 
 func (s *Services) Stop() error {

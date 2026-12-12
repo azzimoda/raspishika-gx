@@ -7,6 +7,7 @@ import (
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/testutil"
+
 	"github.com/spf13/viper"
 )
 

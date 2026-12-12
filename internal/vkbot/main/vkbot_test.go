@@ -12,9 +12,10 @@ import (
 	"github.com/azzimoda/raspishika-gx/internal/apiclient"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/reporter"
-	"github.com/azzimoda/raspishika-gx/internal/vkbot/client"
+	vkclient "github.com/azzimoda/raspishika-gx/internal/vkbot/client"
 	vkbotutil "github.com/azzimoda/raspishika-gx/internal/vkbot/util"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )

@@ -6,8 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
+	"github.com/PuerkitoBio/goquery"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/net/html"
 )

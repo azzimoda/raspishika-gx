@@ -2,6 +2,7 @@ package repository
 
 import (
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"gorm.io/gorm"
 )
 

@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/rs/zerolog/log"
-
 	"github.com/azzimoda/raspishika-gx/internal/app"
+
+	"github.com/rs/zerolog/log"
 )
 
 func main() {

@@ -8,13 +8,14 @@ import (
 	"time"
 
 	"github.com/azzimoda/raspishika-gx/internal/apiclient"
-	"github.com/azzimoda/raspishika-gx/internal/bot/util"
+	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
 	"github.com/azzimoda/raspishika-gx/internal/messenger"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/reporter"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/metrics"
 	"github.com/azzimoda/raspishika-gx/pkg/refutil"
+
 	"github.com/robfig/cron/v3"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"

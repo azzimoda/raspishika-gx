@@ -9,7 +9,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/azzimoda/go-tg-proxy/botservice"
 	"github.com/azzimoda/raspishika-gx/internal/apiclient"
 	"github.com/azzimoda/raspishika-gx/internal/app"
 	adminbot "github.com/azzimoda/raspishika-gx/internal/bot/admin"
@@ -20,6 +19,9 @@ import (
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/database"
 	"github.com/azzimoda/raspishika-gx/pkg/logger"
+
+	"github.com/azzimoda/go-tg-proxy/botservice"
+
 	"github.com/go-telegram/bot"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"

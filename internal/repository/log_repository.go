@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"gorm.io/gorm"
-
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
+	"gorm.io/gorm"
 )
 
 type UpdateLogRepository interface {

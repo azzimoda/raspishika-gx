@@ -8,6 +8,7 @@ import (
 	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/pkg/refutil"
+
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/rs/zerolog/log"
@@ -184,7 +185,6 @@ func (h *handler) handleCQDelete(ctx context.Context, b *bot.Bot, update *models
 
 	if deleted, err := botutil.DeleteMessage(ctx, b, msg); err != nil {
 		log.Warn().Err(err).Any("update", update).Msg("Failed to delete message")
-		addHandlerCtxErr(ctx, err)
 	} else if !deleted {
 		log.Warn().Any("update", update).Msg("Message is not deleted")
 	}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
+
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 )

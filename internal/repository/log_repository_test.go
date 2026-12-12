@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

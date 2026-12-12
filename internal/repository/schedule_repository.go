@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
+	"github.com/azzimoda/raspishika-gx/internal/model"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-
-	"github.com/azzimoda/raspishika-gx/internal/model"
 )
 
 type ScheduleRepository interface {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	vkclient "github.com/azzimoda/raspishika-gx/internal/vkbot/client"
+
 	"github.com/rs/zerolog/log"
 )
 

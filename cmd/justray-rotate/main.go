@@ -7,12 +7,12 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/rs/zerolog/log"
-	"github.com/spf13/viper"
-
 	"github.com/azzimoda/raspishika-gx/internal/justrayrotate"
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/logger"
+
+	"github.com/rs/zerolog/log"
+	"github.com/spf13/viper"
 )
 
 func main() {
