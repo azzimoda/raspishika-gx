@@ -212,22 +212,22 @@ func (d *Diff) pairChangeHTML() string {
 	} else {
 		switch d.NewPair.Kind {
 		case PairKindSubject:
-			text = "<i>Замена :</i>\n" + d.NewPair.timeSlotString()
+			text = "<i>Изменение:</i>\n" + d.NewPair.timeSlotString()
 
 			if d.IsClassroomChanged() {
-				text += fmt.Sprintf(" | <s>%s</s> <b><i>%s</i></b>", d.OldPair.Classroom, d.NewPair.Classroom)
+				text += fmt.Sprintf(" | <s>%s</s> <u><i>%s</i></u>", d.OldPair.Classroom, d.NewPair.Classroom)
 			} else {
 				text += fmt.Sprintf(" | %s", d.NewPair.Classroom)
 			}
 
 			if d.IsDisciplineChanged() {
-				text += fmt.Sprintf("\n    <s>%s</s> <b><i>%s</i></b>", d.OldPair.Discipline, d.NewPair.Discipline)
+				text += fmt.Sprintf("\n    <s>%s</s> <u><i>%s</i></u>", d.OldPair.Discipline, d.NewPair.Discipline)
 			} else {
 				text += fmt.Sprintf("\n    %s", d.NewPair.Discipline)
 			}
 
 			if d.IsTeacherChanged() {
-				text += fmt.Sprintf("\n    <s>%s</s> <b><i>%s</i></b>",
+				text += fmt.Sprintf("\n    <s>%s</s> <u><i>%s</i></u>",
 					d.OldPair.Teacher, d.NewPair.Teacher)
 			} else {
 				text += fmt.Sprintf("\n    %s", d.NewPair.Teacher)
