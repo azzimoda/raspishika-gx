@@ -112,10 +112,7 @@ func GetRetryAfter(err error) (time.Duration, bool) {
 	if tmr.RetryAfter <= 0 {
 		return 0, true
 	}
-	d := time.Duration(tmr.RetryAfter) * time.Second
-	if d > MaxRetryAfter {
-		d = MaxRetryAfter
-	}
+	d := min(time.Duration(tmr.RetryAfter)*time.Second, MaxRetryAfter)
 	return d, true
 }
 
@@ -222,21 +219,22 @@ func DeleteMessage(ctx context.Context, b *bot.Bot, message *models.Message) (bo
 	return ok, err
 }
 
+// ErrFailedParsingCommandsDocument is returned when the bot commands YAML
+// document has an unexpected shape.
+var ErrFailedParsingCommandsDocument = errors.New("failed to parse command YAML document")
+
 func ParseBotCommands(bytes []byte) ([]models.BotCommand, error) {
 	var node yaml.Node
 	if err := yaml.Unmarshal(bytes, &node); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal command config file: %w", err)
+		return nil, fmt.Errorf("unmarshalling command config file: %w", err)
+	}
+	if node.Kind != yaml.DocumentNode || len(node.Content) < 1 {
+		return nil, ErrFailedParsingCommandsDocument
 	}
 
-	if node.Kind != yaml.DocumentNode {
-		return nil, fmt.Errorf("failed to parse command YAML document")
-	}
-	if len(node.Content) < 1 {
-		return nil, fmt.Errorf("failed to parse command YAML document")
-	}
 	node = *node.Content[0]
 	if node.Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("failed to parse command YAML document")
+		return nil, ErrFailedParsingCommandsDocument
 	}
 
 	var commands []models.BotCommand
@@ -379,7 +377,7 @@ func dayJumpRows(value string, days []model.ScheduleDay, currentIdx int, markCur
 		if markCurrent && i == currentIdx {
 			label = "[" + label + "]"
 		}
-		row = append(row, dayJumpButton(value, i, day, label))
+		row = append(row, dayJumpButton(value, i, label))
 		if len(row) == daysPerRow {
 			rows = append(rows, row)
 			row = nil
@@ -475,7 +473,7 @@ const callbackTimestampLayout = "20060102150405"
 
 // dayJumpButton returns a button that opens the schedule day at the given
 // index, labeled with the given text.
-func dayJumpButton(value string, idx int, day model.ScheduleDay, label string) models.InlineKeyboardButton {
+func dayJumpButton(value string, idx int, label string) models.InlineKeyboardButton {
 	return models.InlineKeyboardButton{
 		Text: label,
 		CallbackData: NewCallbackCommand(
