@@ -623,9 +623,12 @@ func (h *handler) handleCQSetAccess(ctx context.Context, b *bot.Bot, update *mod
 		return
 	}
 
+	currentAccess := chat.Access
+
 	command := botutil.ParseCallbackData(update.CallbackQuery.Data)
 	accessLevel, err := strconv.Atoi(command.Args[0])
 	if err != nil {
+		err := fmt.Errorf("parsing access level number: %w", err)
 		addHandlerCtxErr(ctx, err)
 		chat.Access = 0
 		botutil.SendErrorMessage(ctx, b, &bot.SendMessageParams{
@@ -634,10 +637,14 @@ func (h *handler) handleCQSetAccess(ctx context.Context, b *bot.Bot, update *mod
 			Text:            "Произошла ошибка, установлено значение 0",
 		})
 		return
-	} else {
-		chat.Access = model.ChatAccessLevel(accessLevel)
 	}
 
+	if currentAccess == model.ChatAccessLevel(accessLevel) {
+		log.Debug().Int("accessLevel", accessLevel).Msg("Access level is same")
+		return
+	}
+
+	chat.Access = model.ChatAccessLevel(accessLevel)
 	if err := h.Chat.UpdateChat(ctx, chat.WithState(model.ChatStateDefault)); err != nil {
 		addHandlerCtxErr(ctx, ErrNoChatContext)
 		botutil.SendErrorMessage(ctx, b, &bot.SendMessageParams{
