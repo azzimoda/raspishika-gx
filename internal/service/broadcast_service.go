@@ -961,20 +961,14 @@ func (s *BroadcastService) handleForbidden(ctx context.Context, sendErr error, c
 	switch kind {
 	case model.BDaily:
 		chat.DailySendingTime = nil
-		chat.DailyDisabled = true
 	case model.BPair:
 		chat.PairSending = false
-		chat.PairDisabled = true
 	case model.BChange:
 		chat.ChangeAlert = false
-		chat.ChangeDisabled = true
 	default: // BMass, BAny
 		chat.DailySendingTime = nil
 		chat.PairSending = false
 		chat.ChangeAlert = false
-		chat.DailyDisabled = true
-		chat.PairDisabled = true
-		chat.ChangeDisabled = true
 	}
 	metrics.BroadcastChatsDisabledTotal.WithLabelValues(string(kind)).Inc()
 	if err := s.Chat.UpdateChat(ctx, chat); err != nil {
