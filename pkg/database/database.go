@@ -3,9 +3,12 @@ package database
 import (
 	"database/sql"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/pressly/goose/v3"
 	"gorm.io/driver/postgres"
@@ -56,11 +59,7 @@ func Open(cfg Config) (*gorm.DB, error) {
 }
 
 func openPostgres(cfg Config) (*gorm.DB, error) {
-	dsn := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.Name, cfg.SSLMode,
-	)
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	db, err := gorm.Open(postgres.Open(postgresDSN(cfg)), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
@@ -71,6 +70,13 @@ func openPostgres(cfg Config) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database handle: %w", err)
 	}
+	// Several processes (bot, adminbot, vkbot) share one server; cap each
+	// pool so the sum stays well under the server's max_connections and idle
+	// connections do not pile up across restarts.
+	sqlDB.SetMaxOpenConns(10)
+	sqlDB.SetMaxIdleConns(5)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 	if err := sqlDB.Ping(); err != nil {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
@@ -132,6 +138,30 @@ func migrate(db *sql.DB, migrationsDir, dialect string) error {
 		return fmt.Errorf("failed to apply migrations: %w", err)
 	}
 	return nil
+}
+
+// postgresDSN builds a pgx URL DSN. Building it from parts escapes values
+// that a keyword/value DSN would break on (passwords with spaces or slashes),
+// and keeps an empty sslmode from producing a dangling "sslmode=" parameter.
+func postgresDSN(cfg Config) string {
+	host := cfg.Host
+	if cfg.Port != "" {
+		host = net.JoinHostPort(cfg.Host, cfg.Port)
+	}
+	sslmode := cfg.SSLMode
+	if sslmode == "" {
+		sslmode = "disable"
+	}
+	u := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(cfg.User, cfg.Password),
+		Host:   host,
+		Path:   "/" + cfg.Name,
+	}
+	q := u.Query()
+	q.Set("sslmode", sslmode)
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // sqliteDSN appends connection pragmas to a sqlite file path so a second
