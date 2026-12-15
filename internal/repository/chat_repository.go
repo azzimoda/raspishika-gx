@@ -296,7 +296,7 @@ func (r *chatRepository) GetNewChats(ctx context.Context, dur time.Duration) ([]
 }
 func (r *chatRepository) GetChatsByGroup(ctx context.Context, group model.GroupName) ([]*model.Chat, error) {
 	var chats []*model.Chat
-	err := r.scoped().WithContext(ctx).Where("group = ?", group).Find(&chats).Error
+	err := r.scoped().WithContext(ctx).Where(`"group" = ?`, group).Find(&chats).Error
 	return chats, err
 }
 func (r *chatRepository) GetChatsByDepartment(ctx context.Context, dept string) ([]*model.Chat, error) {
@@ -307,7 +307,7 @@ func (r *chatRepository) GetChatsByDepartment(ctx context.Context, dept string) 
 func (r *chatRepository) GetChatsByWatchedGroup(ctx context.Context, group model.GroupName) ([]*model.Chat, error) {
 	var chats []*model.Chat
 	err := r.scoped().WithContext(ctx).
-		Where("group = ? AND update_notification IS TRUE", group).
+		Where(`"group" = ? AND update_notification IS TRUE`, group).
 		Find(&chats).Error
 	return chats, err
 }
