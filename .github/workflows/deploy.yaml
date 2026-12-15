@@ -96,6 +96,9 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          # Pulling the bot image over the VPS link outlasts the action's 10m
+          # default.
+          command_timeout: 60m
           # The SHA is interpolated here, not passed through the environment: a
           # step-level `env:` only reaches the action's own container, and
           # ssh-action exports a variable into the remote shell only if it is
