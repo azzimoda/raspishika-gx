@@ -32,14 +32,14 @@ func openMigratedSQLite(t *testing.T, path string) *gorm.DB {
 // and both naive (pre-Aug-2026, UTC) and offset (post-Aug-2026) timestamps.
 func seedSource(t *testing.T, src *gorm.DB) {
 	t.Helper()
-	// chats: naive timestamp, as written by the pre-2026-08 bot.
+	// chats: naive timestamp.
 	if err := src.Exec(`INSERT INTO chats
 		(id, tg_chat_id, platform, username, "group", pair_sending, access, created_at, updated_at)
 		VALUES (11, 700001, 'telegram', 'alice', 'АиЭС', 1, 0,
 		'2025-05-19 08:39:44.000', '2025-05-19 08:39:44.000')`).Error; err != nil {
 		t.Fatalf("seed chat naive: %v", err)
 	}
-	// chats: offset timestamp, as written by the current bot.
+	// chats: offset timestamp.
 	if err := src.Exec(`INSERT INTO chats
 		(id, tg_chat_id, platform, "group", created_at, updated_at)
 		VALUES (12, 700002, 'vk', 'НГО',
@@ -74,9 +74,7 @@ func seedSource(t *testing.T, src *gorm.DB) {
 }
 
 // TestCopyDatabaseSQLiteToSQLite copies between two migrated SQLite databases
-// and checks id preservation, timestamp interpretation and idempotence. The
-// PostgreSQL path shares the same code; the PG-only sequence reset is covered
-// by TestCopyDatabaseToPostgres.
+// and checks id preservation, timestamp interpretation and idempotence.
 func TestCopyDatabaseSQLiteToSQLite(t *testing.T) {
 	testutil.MoveToProjectRoot()
 	dir := t.TempDir()

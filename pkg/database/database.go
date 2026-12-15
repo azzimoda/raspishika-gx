@@ -70,9 +70,7 @@ func openPostgres(cfg Config) (*gorm.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database handle: %w", err)
 	}
-	// Several processes (bot, adminbot, vkbot) share one server; cap each
-	// pool so the sum stays well under the server's max_connections and idle
-	// connections do not pile up across restarts.
+	// Pool limits for the server shared by bot, adminbot and vkbot.
 	sqlDB.SetMaxOpenConns(10)
 	sqlDB.SetMaxIdleConns(5)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
@@ -140,9 +138,7 @@ func migrate(db *sql.DB, migrationsDir, dialect string) error {
 	return nil
 }
 
-// postgresDSN builds a pgx URL DSN. Building it from parts escapes values
-// that a keyword/value DSN would break on (passwords with spaces or slashes),
-// and keeps an empty sslmode from producing a dangling "sslmode=" parameter.
+// postgresDSN builds a pgx URL DSN from Config.
 func postgresDSN(cfg Config) string {
 	host := cfg.Host
 	if cfg.Port != "" {

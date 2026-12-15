@@ -1,16 +1,15 @@
 // Command sqlite2pg copies the bot database from a SQLite file into
 // PostgreSQL, preserving ids, and verifies the result table by table.
 //
-// The target schema must already exist (the migrate service applies the
-// PostgreSQL migrations); -migrate applies them first for rehearsals.
-// Target connection settings come from the DB_* environment variables, like
-// every other binary; the source is selected with -sqlite.
+// The target schema must already exist; -migrate applies the PostgreSQL
+// migrations first. Target connection settings come from the DB_* environment
+// variables, like every other binary; the source is selected with -sqlite.
 //
-// Typical cutover (writers stopped):
+// Cutover with writers stopped:
 //
 //	sqlite2pg -sqlite storage/database/data.db
 //
-// Rehearsal against a scratch database:
+// Against a scratch database:
 //
 //	sqlite2pg -sqlite /tmp/prod-copy.db -migrate -truncate
 package main

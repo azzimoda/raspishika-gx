@@ -169,15 +169,12 @@ test-race:
 # exercised by a plain `make test`. Point this at a scratch database: the tests
 # write rows and delete them again.
 TEST_PG_DSN ?= host=127.0.0.1 port=5432 user=postgres password=raspishika dbname=raspishika sslmode=disable
-# -p 1 serializes the packages: they all migrate/copy into the same database,
-# and go test runs package binaries in parallel. On an empty database they raced and the
-# loser saw `relation "goose_db_version" does not exist`.
+# -p 1: the packages share one database, so they run serially.
 test-pg:
 	TEST_POSTGRES_DSN="$(TEST_PG_DSN)" $(GO) test -count=1 -p 1 -v -run Postgres ./pkg/database/ ./internal/repository/ ./cmd/sqlite2pg/
 
-# One-shot SQLite -> PostgreSQL data copy for the prod cutover (see PLAN.md).
-# Target settings come from DB_* env/.env; COPY_FLAGS passes tool flags such
-# as -truncate for rehearsals.
+# Copy a SQLite database into PostgreSQL with cmd/sqlite2pg.
+# COPY_FLAGS passes tool flags (e.g. -truncate).
 SQLITE_FILE ?=
 copy-db:
 	@test -n "$(SQLITE_FILE)" || { echo "Usage: make copy-db SQLITE_FILE=path/to/data.db [COPY_FLAGS=-truncate]"; exit 1; }

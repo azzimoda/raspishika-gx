@@ -1,6 +1,4 @@
-// Copy logic for the one-shot SQLite -> PostgreSQL data transfer behind
-// cmd/sqlite2pg. Kept in its own file so it can be tested against SQLite
-// targets without a live PostgreSQL server.
+// Copy logic for the SQLite -> PostgreSQL transfer in cmd/sqlite2pg.
 package main
 
 import (
@@ -13,9 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// copyTables lists the application tables in foreign-key safe order:
-// broadcast_logs references broadcast_task_logs and recent_teachers
-// references chats, so parents are copied before their children.
+// copyTables lists the application tables in foreign-key order.
 var copyTables = []string{
 	"chats",
 	"schedules",
@@ -31,11 +27,9 @@ type options struct {
 	truncate bool
 }
 
-// copyDatabase copies every table from src into dst inside one transaction.
-// Rows keep their ids; conflicting rows are skipped, so a re-run after a
-// partial failure converges instead of duplicating. Identity sequences on
-// PostgreSQL are advanced past the copied maxima afterwards, because explicit
-// id inserts do not move them.
+// copyDatabase copies every table from src into dst in one transaction,
+// preserving ids and skipping rows that already exist. On PostgreSQL it
+// advances the identity sequences past the copied maxima afterwards.
 func copyDatabase(src, dst *gorm.DB, opts options) error {
 	if opts.batch <= 0 {
 		opts.batch = 500

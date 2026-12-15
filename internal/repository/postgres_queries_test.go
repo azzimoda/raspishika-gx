@@ -15,9 +15,8 @@ import (
 	"gorm.io/gorm"
 )
 
-// openPostgresTestDB opens a migrated PostgreSQL database for the dialect
-// tests in this package. It skips the test when TEST_POSTGRES_DSN is unset or
-// incomplete, mirroring the older per-test parsing.
+// openPostgresTestDB opens a migrated PostgreSQL database for the tests in
+// this package; it skips the test when TEST_POSTGRES_DSN is unset or incomplete.
 func openPostgresTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_POSTGRES_DSN")
@@ -58,19 +57,16 @@ func openPostgresTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
-// TestPostgresQueries exercises the raw SQL behind the dashboard/stats queries
-// against a live PostgreSQL server. The queries use `"group"` quoting, IS TRUE
-// on booleans, string concatenation-free aggregations and to_char hour
-// extraction — all dialect-sensitive and previously only reachable on SQLite.
+// TestPostgresQueries runs the dashboard/stats queries against a live
+// PostgreSQL server.
 //
-// Rows are seeded inside a fixed 2026-06-01 window (UTC) so hour grouping is
-// deterministic regardless of the server timezone. Cleanup removes every row
-// by the seeded chat/task ids, so the test is re-runnable.
+// Rows are seeded with fixed UTC timestamps on 2026-06-01. Cleanup deletes
+// the seeded chats, tasks and logs by id.
 func TestPostgresQueries(t *testing.T) {
 	db := openPostgresTestDB(t)
 	ctx := context.Background()
 
-	const platform = "vt" // test scope, never collides with real chats
+	const platform = "vt"
 
 	dayStart := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	dayEnd := dayStart.Add(24 * time.Hour)
@@ -130,8 +126,7 @@ func TestPostgresQueries(t *testing.T) {
 	chatRepo := NewChatRepository(db, model.Platform(platform))
 	logRepo := NewLogRepository(db)
 
-	// GetChatsByGroup / GetChatsByWatchedGroup: the "group" column is a
-	// reserved word in Postgres; unquoted it is a syntax error.
+	// GetChatsByGroup and GetChatsByWatchedGroup read chats by their group.
 	byGroup, err := chatRepo.GetChatsByGroup(ctx, model.GroupName("АиЭС"))
 	if err != nil {
 		t.Fatalf("GetChatsByGroup: %v", err)
@@ -167,9 +162,7 @@ func TestPostgresQueries(t *testing.T) {
 		{"CountChangeEnabled", func() (int, error) { return chatRepo.CountChangeEnabled(ctx) }, 2},
 		{"CountDarkEnabled", func() (int, error) { return chatRepo.CountDarkEnabled(ctx) }, 1},
 		{"CountDailyEnabled", func() (int, error) { return chatRepo.CountDailyEnabled(ctx) }, 2},
-		// CountPrivateChatsWithConfiguredGroup is intentionally not asserted
-		// here: privateChatCond only matches the real telegram/vk platforms,
-		// so a repo scoped to the "vt" test platform always counts zero.
+		// privateChatCond matches only the telegram/vk platforms.
 	}
 	for _, tc := range counts {
 		got, err := tc.got()
@@ -231,9 +224,8 @@ func TestPostgresQueries(t *testing.T) {
 		t.Errorf("GetGroupedCountChatCountByTime = %+v, want [{08:00 2}]", grouped)
 	}
 
-	// GetNewChatCountByYearByPeriod skips groups whose names do not parse as
-	// "<prefix>-<year>-..."; of the seeded chats only the groupless one counts,
-	// under year 0.
+	// Groups that do not parse as "<prefix>-<year>-..." are skipped; only the
+	// groupless chat is counted, under year 0.
 	years, err := chatRepo.GetNewChatCountByYearByPeriod(ctx, time.Now().Add(-24*time.Hour), time.Now())
 	if err != nil {
 		t.Fatalf("GetNewChatCountByYearByPeriod: %v", err)
@@ -306,7 +298,7 @@ func TestPostgresQueries(t *testing.T) {
 	if latency.Count != 4 || latency.MaxMs != 300 || latency.P95Ms != 300 {
 		t.Errorf("latency = %+v, want count=4 max=300 p95=300", latency)
 	}
-	// PG CAST(AVG(...) AS INTEGER) rounds, SQLite truncates: accept both.
+	// The AVG cast rounds on PostgreSQL and truncates on SQLite.
 	if latency.AvgMs != 162 && latency.AvgMs != 163 {
 		t.Errorf("latency avg = %d, want 162 or 163", latency.AvgMs)
 	}
