@@ -55,8 +55,8 @@ func TestPostgresMigrateUp(t *testing.T) {
 	if err := db.Raw("SELECT MAX(version_id) AS version FROM goose_db_version").Scan(&version).Error; err != nil {
 		t.Fatalf("failed to read goose version: %v", err)
 	}
-	if version.Version != 5 {
-		t.Fatalf("expected 5 postgres migrations to be applied, got version %d", version.Version)
+	if version.Version != 6 {
+		t.Fatalf("expected 6 postgres migrations to be applied, got version %d", version.Version)
 	}
 
 	var hasPlatform int
@@ -94,5 +94,14 @@ func TestPostgresMigrateUp(t *testing.T) {
 	}
 	if hasJobs != 1 {
 		t.Fatal("broadcast_jobs table was not created")
+	}
+
+	var messageIDType string
+	if err := db.Raw(`SELECT data_type FROM information_schema.columns WHERE table_name='update_logs' AND column_name='message_id'`).
+		Scan(&messageIDType).Error; err != nil {
+		t.Fatalf("failed to inspect update_logs.message_id: %v", err)
+	}
+	if messageIDType != "bigint" {
+		t.Fatalf("update_logs.message_id type = %q, want bigint", messageIDType)
 	}
 }
