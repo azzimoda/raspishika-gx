@@ -16,6 +16,39 @@ services:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-secret}
     restart: unless-stopped
 
+  # PostgreSQL database. Published nowhere: only the compose network reaches it.
+  # timezone is the server GUC that the dashboard hour statistics group by.
+  db:
+    image: postgres:16-alpine
+    container_name: raspishika-db
+    command:
+      - postgres
+      - -c
+      - timezone=Asia/Yekaterinburg
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=4MB
+      - -c
+      - effective_cache_size=512MB
+    environment:
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-raspishika}
+      - POSTGRES_DB=${DB_NAME:-raspishika}
+      - TZ=Asia/Yekaterinburg
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - raspishika-network
+    restart: unless-stopped
+
   api:
     image: azzimoda/raspishika-api:${IMAGE_TAG:-latest}
     container_name: raspishika-api
@@ -46,11 +79,20 @@ services:
     entrypoint: /app/migrate
     # The binary always migrates, whatever DB_AUTO_MIGRATE says elsewhere.
     environment:
-      - DB_DRIVER=sqlite3
+      - DB_DRIVER=${DB_DRIVER:-sqlite3}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=${DB_NAME:-raspishika}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
       - DB_FILE=/app/storage/database/data.db
       - DB_MIGRATION_DIR=migrations
       - LOG_LEVEL=${LOG_LEVEL:-debug}
       - TZ=Asia/Yekaterinburg
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ./storage:/app/storage
     networks:
@@ -72,7 +114,13 @@ services:
       - TZ=Asia/Yekaterinburg
       - BROWSER_SCALE=${BROWSER_SCALE:-1}
       - HANDLE_VACATION=${HANDLE_VACATION:-true}
-      - DB_DRIVER=sqlite3
+      - DB_DRIVER=${DB_DRIVER:-sqlite3}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=${DB_NAME:-raspishika}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
       - DB_FILE=/app/storage/database/data.db
       - DB_MIGRATION_DIR=migrations
       - DB_AUTO_MIGRATE=false
@@ -102,7 +150,13 @@ services:
       - LOG_LEVEL=${LOG_LEVEL:-debug}
       - LOG_DIR=${ADMIN_LOG_DIR:-/app/storage/logs/admin/}
       - TZ=Asia/Yekaterinburg
-      - DB_DRIVER=sqlite3
+      - DB_DRIVER=${DB_DRIVER:-sqlite3}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=${DB_NAME:-raspishika}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
       - DB_FILE=/app/storage/database/data.db
       - DB_MIGRATION_DIR=migrations
       - DB_AUTO_MIGRATE=false
@@ -140,7 +194,13 @@ services:
       - TZ=Asia/Yekaterinburg
       - BROWSER_SCALE=${BROWSER_SCALE:-1}
       - HANDLE_VACATION=${HANDLE_VACATION:-true}
-      - DB_DRIVER=sqlite3
+      - DB_DRIVER=${DB_DRIVER:-sqlite3}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=${DB_NAME:-raspishika}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
       - DB_FILE=/app/storage/database/data.db
       - DB_MIGRATION_DIR=migrations
       - DB_AUTO_MIGRATE=false
@@ -164,3 +224,4 @@ networks:
 
 volumes:
   redis-data:
+  pg-data:
