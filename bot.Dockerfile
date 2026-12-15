@@ -16,5 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=1 go build -v -o
 # One-shot migration runner, so bot/adminbot/vkbot never migrate the shared
 # SQLite file concurrently.
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=1 go build -v -o migrate ./cmd/migrate
+# One-shot SQLite -> PostgreSQL data copy for the prod cutover.
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=1 go build -v -o sqlite2pg ./cmd/sqlite2pg
 
 ENTRYPOINT ["/app/bot"]

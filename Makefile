@@ -9,7 +9,7 @@ STACK       ?=
 STACK_FLAG   = $(if $(STACK),-f compose.$(STACK).yaml,)
 
 # Compose stacks: up-fake/up-local, torn down with down-fake-ro/down-local-ro.
-.PHONY: all help deps fmt fmt-check vet build build-bot build-adminbot build-api build-fakeapi build-fakebot build-vkbot build-fakevkbot build-justray-rotate install-justray-rotate uninstall-justray-rotate install-justray-inbound-proxy uninstall-justray-inbound-proxy test test-race test-pg docs check run-api run-fakeapi run-fakebot run-adminbot run-vkbot run-fakevkbot bump-proxy up up-fake up-local down down-fake-ro down-local-ro rollback logs clean
+.PHONY: all help deps fmt fmt-check vet build build-bot build-adminbot build-api build-fakeapi build-fakebot build-vkbot build-fakevkbot build-justray-rotate install-justray-rotate uninstall-justray-rotate install-justray-inbound-proxy uninstall-justray-inbound-proxy test test-race test-pg docs check run-api run-fakeapi run-fakebot run-adminbot run-vkbot run-fakevkbot copy-db bump-proxy up up-fake up-local down down-fake-ro down-local-ro rollback logs clean
 
 BIN_DIR   ?= $(HOME)/.local/bin
 UNIT_DIR  ?= $(HOME)/.config/systemd/user
@@ -44,6 +44,7 @@ help:
 	@echo "  uninstall-justray-inbound-proxy  remove the in-bound bridge units"
 	@echo "  test         go test ./..."
 	@echo "  test-pg       Postgres-backed tests (TEST_PG_DSN=... to point elsewhere)"
+	@echo "  copy-db       copy SQLite DB to PostgreSQL (SQLITE_FILE=..., COPY_FLAGS=...)"
 	@echo "  test-race    go test -race (bot and fakescraper)"
 	@echo "  check        fmt-check + vet + test + build"
 	@echo "  docs         regenerate Swagger docs (go generate ./...)"
@@ -168,11 +169,19 @@ test-race:
 # exercised by a plain `make test`. Point this at a scratch database: the tests
 # write rows and delete them again.
 TEST_PG_DSN ?= host=127.0.0.1 port=5432 user=postgres password=raspishika dbname=raspishika sslmode=disable
-# -p 1 serializes the two packages: both migrate the same database, and go test
-# runs package binaries in parallel. On an empty database they raced and the
+# -p 1 serializes the packages: they all migrate/copy into the same database,
+# and go test runs package binaries in parallel. On an empty database they raced and the
 # loser saw `relation "goose_db_version" does not exist`.
 test-pg:
-	TEST_POSTGRES_DSN="$(TEST_PG_DSN)" $(GO) test -count=1 -p 1 -v -run Postgres ./pkg/database/ ./internal/repository/
+	TEST_POSTGRES_DSN="$(TEST_PG_DSN)" $(GO) test -count=1 -p 1 -v -run Postgres ./pkg/database/ ./internal/repository/ ./cmd/sqlite2pg/
+
+# One-shot SQLite -> PostgreSQL data copy for the prod cutover (see PLAN.md).
+# Target settings come from DB_* env/.env; COPY_FLAGS passes tool flags such
+# as -truncate for rehearsals.
+SQLITE_FILE ?=
+copy-db:
+	@test -n "$(SQLITE_FILE)" || { echo "Usage: make copy-db SQLITE_FILE=path/to/data.db [COPY_FLAGS=-truncate]"; exit 1; }
+	$(GO) run ./cmd/sqlite2pg -sqlite "$(SQLITE_FILE)" $(COPY_FLAGS)
 
 check: fmt-check vet test build
 
