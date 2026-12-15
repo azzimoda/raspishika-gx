@@ -11,6 +11,8 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/azzimoda/raspishika-gx/pkg/config"
 	"github.com/azzimoda/raspishika-gx/pkg/database"
 	"github.com/azzimoda/raspishika-gx/pkg/logger"
@@ -28,11 +30,16 @@ func main() {
 	cfg := config.DBConfig()
 	cfg.AutoMigrate = true
 
-	log.Info().
+	event := log.Info().
 		Str("driver", cfg.Driver).
-		Str("file", cfg.File).
-		Str("migrations", cfg.MigrationsDir).
-		Msg("Applying database migrations")
+		Str("migrations", cfg.MigrationsDir)
+	switch strings.ToLower(cfg.Driver) {
+	case "postgres", "pg", "postgresql":
+		event.Str("host", cfg.Host).Str("port", cfg.Port).Str("dbname", cfg.Name)
+	default:
+		event.Str("file", cfg.File)
+	}
+	event.Msg("Applying database migrations")
 
 	db, err := database.Open(cfg)
 	if err != nil {
