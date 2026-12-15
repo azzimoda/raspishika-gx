@@ -2,14 +2,10 @@ package repository
 
 import (
 	"context"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/azzimoda/raspishika-gx/internal/model"
-	"github.com/azzimoda/raspishika-gx/pkg/database"
-	"github.com/azzimoda/raspishika-gx/pkg/testutil"
 )
 
 // TestPostgresCountChatActivitiesByPeriod runs CountChatActivitiesByPeriod
@@ -19,42 +15,7 @@ import (
 //
 //	TEST_POSTGRES_DSN="host=127.0.0.1 port=5455 user=postgres password=raspishika dbname=raspishika sslmode=disable" go test ./internal/repository/
 func TestPostgresCountChatActivitiesByPeriod(t *testing.T) {
-	dsn := os.Getenv("TEST_POSTGRES_DSN")
-	if dsn == "" {
-		t.Skip("TEST_POSTGRES_DSN not set; skipping postgres repository test")
-	}
-	testutil.MoveToProjectRoot()
-	cfg := database.Config{Driver: "postgres", MigrationsDir: "migrations", AutoMigrate: true}
-	for _, kv := range strings.Fields(dsn) {
-		key, value, found := strings.Cut(kv, "=")
-		if !found {
-			continue
-		}
-		switch key {
-		case "host":
-			cfg.Host = value
-		case "port":
-			cfg.Port = value
-		case "user":
-			cfg.User = value
-		case "password":
-			cfg.Password = value
-		case "dbname":
-			cfg.Name = value
-		case "sslmode":
-			cfg.SSLMode = value
-		default:
-			t.Fatalf("unknown DSN key %q", key)
-		}
-	}
-	if cfg.Host == "" || cfg.Port == "" || cfg.User == "" || cfg.Name == "" {
-		t.Skipf("incomplete DSN %q", dsn)
-	}
-
-	db, err := database.Open(cfg)
-	if err != nil {
-		t.Fatalf("failed to open/migrate database: %v", err)
-	}
+	db := openPostgresTestDB(t)
 
 	const platform = "vt" // VK test scope, so rows never collide with the app
 	t.Cleanup(func() {
