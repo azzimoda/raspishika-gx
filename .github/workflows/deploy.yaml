@@ -8,7 +8,7 @@ on:
       - 'cmd/**'
       - 'internal/**'
       - 'pkg/**'
-      - 'migrations/*'
+      - 'migrations/**'
       - 'templates/*'
       - 'compose.yaml'
       - 'configs/**'
@@ -19,6 +19,22 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # The dialect tests write to a real PostgreSQL; the service below is a
+    # throwaway one for the run.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: raspishika
+          POSTGRES_DB: raspishika
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d raspishika"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -43,6 +59,9 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+      - name: PostgreSQL tests
+        run: make test-pg TEST_PG_DSN="host=127.0.0.1 port=5432 user=postgres password=raspishika dbname=raspishika sslmode=disable"
 
       - name: Build
         run: go build ./...
@@ -115,6 +134,14 @@ jobs:
             docker compose pull
             docker compose down
             docker compose up -d
+            # A failed migration must fail the deploy instead of leaving the
+            # bots on a half-migrated database.
+            docker compose wait migrate
+            sleep 15
+            for service in bot adminbot vkbot; do
+              docker compose ps --status running --services | grep -qx "$service" ||
+                { echo "service $service is not running after deploy"; docker compose logs --tail=30 "$service"; exit 1; }
+            done
             docker compose ps
 
       - name: Notify success
