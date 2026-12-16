@@ -135,8 +135,16 @@ jobs:
             docker compose down
             docker compose up -d
             # A failed migration must fail the deploy instead of leaving the
-            # bots on a half-migrated database.
-            docker compose wait migrate
+            # bots on a half-migrated database. `docker compose wait migrate`
+            # cannot be used for that: on compose 5.3.1 it answers "no
+            # containers for project" although the one-shot container is still
+            # there, so the exit code is read from the container itself.
+            migrate_id=$(docker compose ps -aq migrate)
+            test -n "$migrate_id" ||
+              { echo "migrate container is missing"; docker compose logs --tail=50 migrate; exit 1; }
+            migrate_code=$(docker inspect -f '{{.State.ExitCode}}' "$migrate_id")
+            test "$migrate_code" = 0 ||
+              { echo "migrate exited with $migrate_code"; docker compose logs --tail=50 migrate; exit 1; }
             sleep 15
             for service in bot adminbot vkbot; do
               docker compose ps --status running --services | grep -qx "$service" ||
