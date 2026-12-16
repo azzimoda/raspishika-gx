@@ -3,7 +3,7 @@
 Бот для удобного доступа к расписанию студентов и преподавателей МПК ТИУ. Работает в двух мессенджерах: Telegram (`cmd/bot`) и VK (`cmd/vkbot`), используя общую базу данных и очереди рассылок.
 
 > [!important]
-> Этот бот **не имеет прямого отношения к Многопрофильному колледжу** и является **моим личным проектом**. По всем вопросам следует обращатся [ко мне лично](#ссылки).
+> Этот бот **не имеет прямого отношения к Многопрофильному колледжу** и является **моим личным проектом**. По всем вопросам следует обращаться [ко мне лично](#ссылки).
 >
 > Официальный источник расписания: https://coworking.tyuiu.ru/shs/index.php
 
@@ -24,21 +24,17 @@
 
 Для быстрого получения расписания своей группы и для рассылок необходимо задать свою группу. Бот предложит задать её сразу после начала чата (/start), а также её можно задать в меню настроек (/settings).
 
-Не задавая группу можно быстро получить расписание на неделю любой группы просто прислав её название, не обязательно в строгом формате. Например: в ответ на сообщение "испт 22 9 2" бот отравит расписание на неделю этой группы ИСПт-22-(9)-2.
+Не задавая группу можно быстро получить расписание на неделю любой группы просто прислав её название, не обязательно в строгом формате. Например: в ответ на сообщение "испт 22 9 2" бот отправит расписание на неделю этой группы ИСПт-22-(9)-2.
 
 ### Форматы расписания
 
-Для получения расписание своей группы доступны команды `/today` (`сегоня`), `/tomorrow` (`завтра`) и `/week` (`неделя`/`(моё )расписание`).
+Для получения расписание своей группы доступны команды `/today` (`сегодня`), `/tomorrow` (`завтра`) и `/week` (`неделя`/`(моё )расписание`).
 
 Для получения расписания преподавателя необходимо использовать комманду `/teacher`, далее написать полное имя преподавателя или его часть, затем выбрать нужного преподавателя из предложенного списка совпадений. Также в отправляемом сообщении в ответ на команду `/teacher` будут появляться 4 последних преподавателя, для которых была использована команда.
 
 ### Рассылки
 
-Доступны 3 вида рассылок:
-
-1. ежедневная рассылка — каждый день в заданное время бот присылает расписание заданной группы на неделю;
-2. напоминание перед началом пар — за 15 минут до начала каждой пары бот присылает текстовое напоминание с информацией о ней;
-3. уведомление об изменениях в расписании — когда включено, бот регулярно проверяет расписание заданной группы на наличие изменений в нём и при обнаружении отправляет текстовое сообщение с описанием измемений.
+Доступны 3 вида рассылок: 1) ежедневная рассылка — каждый день в заданное время бот присылает расписание заданной группы на неделю; 2) напоминание перед началом пар — за 15 минут до начала каждой пары бот присылает текстовое напоминание с информацией о ней; 3) уведомление об изменениях в расписании — когда включено, бот регулярно проверяет расписание заданной группы на наличие изменений и при обнаружении отправляет текстовое сообщение с описанием изменений.
 
 ### Групповые чаты
 
@@ -46,7 +42,7 @@
 
 ### Бот администратора
 
-Есть возможноть привязать дополнительного бота для мониторинга состояния основного бота и статистики. Для этого необходимо указать токен администратора в переменной окружения `ADMIN_BOT_TOKEN` и ID администратора в `ADMIN_ID`.
+Есть возможность привязать дополнительного бота для мониторинга состояния основного бота и статистики. Для этого необходимо указать токен администратора в переменной окружения `ADMIN_BOT_TOKEN` и ID администратора в `ADMIN_ID`.
 
 Команды: `/dashboard <период>` — общая статистика (чаты, апдейты, рассылки, запросы), `/errors <период>` — самые частые ошибки за период отдельно по источникам (обработчики апдейтов и доставка рассылок), с нормализацией динамических фрагментов (задержки ретраев, id, имена файлов) и сортировкой по частоте. Период в обеих командах задаётся как `7d`, `2026-08-20..2026-08-27` или `24h@2026-08-20 12:00`; по умолчанию — сутки. Кнопка «Export JSON» выгружает статистику файлом, включая раздел `errors`.
 
@@ -81,7 +77,7 @@
     - Хостинг-утилиты:
         - `avast/retry-go/v5` (повторы отправки и скрейпинга), `github.com/schollz/closestmatch` (подбор похожих названий групп)
 - Redis 8.10-alpine (кэш API)
-- SQLite 3.53.4 (прод, файл `storage/database/data.db`) / PostgreSQL 16 (dev-стеки и тесты)
+- SQLite 3 / PostgreSQL 16
 - Docker Compose, `chromium` в образе бота
 
 Тесты: `alicebob/miniredis` (Redis), `net/http/httptest` (HTTP-серверы), дымовые проверки с реальными внешними сервисами — по `RT_SMOKE=1`.
@@ -92,17 +88,15 @@
 
 - `cmd/bot` — Telegram-бот. Хранит данные в SQLite или PostgreSQL (доступ через GORM, миграции через goose — либо при открытии БД при `DB_AUTO_MIGRATE=true`, либо отдельным сервисом `migrate` в Docker), рендерит скриншоты расписания через собственный браузер Chromium (`chromedp`), расписания получает по HTTP от API.
 - `cmd/adminbot` — отдельный админ-бот для мониторинга, статистики и ручных рассылок (`ADMIN_BOT_TOKEN`/`ADMIN_ID`). Работает как отдельный процесс, ручные рассылки отдаёт в очередь `broadcast_jobs`, которую разбирают основные боты.
-- `cmd/vkbot` — VK-бот для сообществ: зеркало Telegram-ботa (расписание, преподаватели, настройки беседы) через VK Bots Long Poll (`internal/vkbot/*`, `messenger.VK`). Использует ту же БД и рассылки, отличается колонкой `platform`.
+- `cmd/vkbot` — VK-бот для сообществ: зеркало Telegram-бота (расписание, преподаватели, настройки беседы) через VK Bots Long Poll (`internal/vkbot/*`, `messenger.VK`). Использует ту же БД и рассылки, отличается колонкой `platform`.
 - `cmd/fakevkbot` — VK-бот на фейковых данных (`internal/fakescraper`) без обращения к API, для локальной разработки.
 - `cmd/api` — HTTP-сервис скрейпинга. Собирает расписание с `coworking.tyuiu.ru` напрямую по HTTP (`internal/api/scraper`), кэширует результаты в Redis и отдаёт по `/api/v1/*` (Swagger-документация доступна по адресам `/swagger/index.html` (UI) и `/swagger/doc.json`). Бот обращается к нему через `internal/apiclient` по `SCRAPER_HOST`/`SCRAPER_PORT`.
 - `cmd/migrate` — одноразовый бинарник: применяет goose-миграции и выходит. В Docker это сервис `migrate` с `restart: "no"`, который остальные боты ждут (см. «Миграции в Docker»).
-- `cmd/justray-rotate` — хостовый демон (`internal/justrayrotate`), который проверяет локальный прокси justray и после серии неудач переключает justray на следующий живой не-RU узел. Живёт не в контейнере, а на хосте systemd user-юнитом (см. «justray и ротатор на VPS»).
+- `cmd/justray-rotate` — демон для ротации узлов justray, который проверяет локальный прокси и после серии неудач переключает justray на следующий живой не-RU узел. Запускается на хосте systemd user-юнитом (см. Makefile цели `install-justray-rotate`).
 
 Для локальной разработки с демо-данными (без реального скрейпинга) есть `cmd/fakeapi` и `cmd/fakebot`.
 
-Образы: `bot.Dockerfile` собирает в один образ `bot`, `adminbot`, `vkbot`, `fakevkbot` и `migrate`
-(нужен CGO и Chromium); `api.Dockerfile` — `api` и `fakeapi`. Сервисы `adminbot`, `vkbot` и
-`migrate` в compose запускаются из того же образа бота через свой `entrypoint`.
+Образы: `bot.Dockerfile` собирает в один образ `bot`, `adminbot`, `vkbot`, `fakevkbot` и `migrate` (нужен CGO и Chromium); `api.Dockerfile` — `api` и `fakeapi`. Сервисы `adminbot`, `vkbot` и `migrate` в compose запускаются из того же образа бота через свой `entrypoint`.
 
 ## Сборка и запуск
 
@@ -132,20 +126,15 @@ VK-бот (`vkbot`) поднимется в любом из этих стеко�
 
 | Стек | БД | Образы | API |
 | --- | --- | --- | --- |
-| `compose.yaml` (прод) | SQLite, файл в `./storage` | готовые `azzimoda/raspishika-{api,bot}:${IMAGE_TAG}` из Docker Hub | реальный скрейпинг |
+| `compose.yaml` | PostgreSQL 16 (сервис `db`); `DB_DRIVER=sqlite3` переключает на SQLite | готовые `azzimoda/raspishika-{api,bot}:${IMAGE_TAG}` из Docker Hub | реальный скрейпинг |
 | `compose.fakeapi.yaml` | PostgreSQL 16 (сервис `db`) | сборка из исходников | `fakeapi` на демо-данных |
 | `compose.local.yaml` | PostgreSQL 16 (сервис `db`) | сборка из исходников | реальный скрейпинг |
 
-Во всех стеках есть сервис `migrate` (одноразовый, `restart: "no"`), и `bot`, `adminbot`,
-`vkbot` стартуют только после его успешного завершения. В dev-стеках `migrate` дополнительно
-ждёт готовности `db`.
+Во всех стеках есть сервис `migrate` (одноразовый, `restart: "no"`), и `bot`, `adminbot`, `vkbot` стартуют только после его успешного завершения. `migrate` ждёт готовности `db` (`condition: service_healthy`), поэтому схема всегда применяется к поднятой базе.
 
-Прокси для Telegram в контейнерах указывается как `host.docker.internal:10808`
-(`extra_hosts: host-gateway`). В compose подстановка идёт как
-`${JUSTRAY_PROXY_ADDR-host.docker.internal:10808}` — с дефисом, а не с двоеточием, поэтому
-дефолт подставляется только для **незаданной** переменной. Пустое `JUSTRAY_PROXY_ADDR=` в
-`.env` доходит до контейнера как есть и отключает justray: остаётся только бесплатный
-список из `PROXY_SOURCE_URL`.
+Выбор БД задаёт `DB_DRIVER`: `sqlite3` читает файл `DB_FILE`, `postgres` — ключи `DB_HOST`/`DB_PORT`/`DB_USER`/`DB_PASSWORD`/`DB_NAME`/`DB_SSLMODE`. Остальные ключи (`DB_FILE`, `DB_MIGRATION_DIR`) можно задавать при любом драйвере: для PostgreSQL файл игнорируется, а goose берёт подкаталог `postgres/` внутри `DB_MIGRATION_DIR`.
+
+Прокси для Telegram в контейнерах указывается как `host.docker.internal:10808` (`extra_hosts: host-gateway`). В compose подстановка идёт как `${JUSTRAY_PROXY_ADDR-host.docker.internal:10808}` — с дефисом, а не с двоеточием, поэтому дефолт подставляется только для **незаданной** переменной. Пустое `JUSTRAY_PROXY_ADDR=` в `.env` доходит до контейнера как есть и отключает justray: остаётся только бесплатный список из `PROXY_SOURCE_URL`.
 
 ### Make
 
@@ -176,9 +165,7 @@ make run-api / run-vkbot / run-fakeapi / run-fakebot / run-adminbot / run-fakevk
 make clean        # go clean + docker compose down
 ```
 
-Цели `up-*`/`down`/`logs` работают с одним стеком и снимают ровно его: `down`
-поднимает `STACK` (по умолчанию `fakeapi`), а `down-fake-ro`/`down-local-ro`
-разбирают оба dev-стека — так демо-стек не сносит прод-контейнеры, и наоборот.
+Цели `up-*`/`down`/`logs` работают с одним стеком и снимают ровно его: `down` поднимает `STACK` (по умолчанию `fakeapi`), а `down-fake-ro`/`down-local-ro` разбирают оба dev-стека — так демо-стек не сносит прод-контейнеры, и наоборот.
 
 Полный список — `make help`.
 
@@ -191,21 +178,13 @@ make test-pg      # диалектные тесты на живом PostgreSQL; 
 RT_SMOKE=1 go test ./internal/justrayrotate/ ./internal/service/   # реальные justray/Telegram-пробы
 ```
 
-`make test-pg` читает `TEST_POSTGRES_DSN` (по умолчанию — локальный PostgreSQL на
-`127.0.0.1:5432`, пользователь и база `raspishika`) и гоняет только тесты с
-`-run Postgres` в `pkg/database` и `internal/repository`. Пакеты сериализованы
-(`-p 1`): оба поднимают миграции в одной базе, и параллельный запуск раньше падал на
-`relation "goose_db_version" does not exist`. Без `TEST_POSTGRES_DSN` эти тесты
-пропускаются, так что обычному `make test` PostgreSQL не требуется.
+`make test-pg` читает `TEST_POSTGRES_DSN` (по умолчанию — локальный PostgreSQL на `127.0.0.1:5432`, пользователь и база `raspishika`) и гоняет только тесты с `-run Postgres` в `pkg/database` и `internal/repository`. Пакеты сериализованы (`-p 1`): оба поднимают миграции в одной базе, и параллельный запуск раньше падал на `relation "goose_db_version" does not exist`. Без `TEST_POSTGRES_DSN` эти тесты пропускаются, так что обычному `make test` PostgreSQL не требуется.
 
 ### Миграции в Docker
 
-Сервис `migrate` (`cmd/migrate`) применяет goose-миграции один раз и выходит.
-Бот, админ-бот и VK-бот запускаются с `DB_AUTO_MIGRATE=false` и ждут его
-завершения (`service_completed_successfully`), поэтому четыре процесса не
-гоняют `goose.Up` по одному SQLite-файлу одновременно. Локально (вне Docker)
-миграции по-прежнему применяются при открытии БД — за это отвечает
-`DB_AUTO_MIGRATE` (по умолчанию `true`).
+Сервис `migrate` (`cmd/migrate`) применяет goose-миграции один раз и выходит. Бот, админ-бот и VK-бот запускаются с `DB_AUTO_MIGRATE=false` и ждут его завершения (`service_completed_successfully`), поэтому четыре процесса не гоняют `goose.Up` по одной базе одновременно. Локально (вне Docker) миграции по-прежнему применяются при открытии БД — за это отвечает `DB_AUTO_MIGRATE` (по умолчанию `true`).
+
+Диалекты лежат раздельно: SQLite — `migrations/NNNNN_*.sql`, PostgreSQL — `migrations/postgres/NNNNN_*.sql`. Нумерация у них расходится намеренно. Правка уже применённой миграции недопустима в обоих наборах — добавляется следующий номер.
 
 ### Ручная сборка
 
@@ -278,23 +257,14 @@ RT_SMOKE=1 go test ./internal/justrayrotate/ ./internal/service/   # реаль�
 
 ## Развёртывание
 
-Workflow `.github/workflows/deploy.yaml` срабатывает на push в `main`, но только если
-изменились `cmd/**`, `internal/**`, `pkg/**`, `migrations/*`, `templates/*`, `compose.yaml`,
-`configs/**`, `Makefile`, `*.Dockerfile`, `go.*` или сам workflow — правка README или
-`.env.example` деплой не гоняет.
+Workflow `.github/workflows/deploy.yaml` срабатывает на push в `main`, но только если изменились `cmd/**`, `internal/**`, `pkg/**`, `migrations/**`, `templates/*`, `compose.yaml`, `configs/**`, `Makefile`, `*.Dockerfile`, `go.*` или сам workflow — правка README или `.env.example` деплой не гоняет.
 
 Затем два джоба:
 
-- **verify** — `gofmt -l internal/ cmd/ pkg/`, `go vet ./...`, `go test ./...`,
-  `go build ./...` (те же шаги, что делает `make check`; упавший gate останавливает деплой);
-- **deploy** — сборка `api.Dockerfile` и `bot.Dockerfile` с публикацией в Docker Hub
-  дважды: тегом `latest` и тегом commit SHA. Старые образы намеренно не вычищаются —
-  без них откат невозможен.
+- **verify** — `gofmt -l internal/ cmd/ pkg/`, `go vet ./...`, `go test ./...`, `make test-pg` на поднятом рядом сервисом `postgres:16-alpine` и `go build ./...` (те же шаги, что делает `make check`, плюс PG-тесты; упавший gate останавливает деплой);
+- **deploy** — сборка `api.Dockerfile` и `bot.Dockerfile` с публикацией в Docker Hub дважды: тегом `latest` и тегом commit SHA. Старые образы намеренно не вычищаются — без них откат невозможен.
 
-Дальше deploy по SSH на VPS: `git pull`, точечная замена в `.env` строки `IMAGE_TAG` на
-SHA коммита (секреты в `.env` не трогаются), затем `docker compose pull && down && up -d`
-и `docker compose ps`. Миграции применяет сервис `migrate` (см. выше). Успех и провал
-workflow уходят сообщением в Telegram через `ADMIN_BOT_TOKEN`/`ADMIN_ID`.
+Дальше deploy по SSH: `git pull`, точечная замена в `.env` строки `IMAGE_TAG` на SHA коммита (секреты в `.env` не трогаются), затем `docker compose pull && down && up -d`. После `up -d` workflow ждёт завершения `migrate` (`docker compose wait migrate`) и проверяет, что `bot`, `adminbot` и `vkbot` остались запущенными: упавшая миграция или упавший бот роняют деплой, а не остаются незамеченными. Шаг ограничен `command_timeout: 60m`, потому что pull образов может идти дольше дефолтных 10 минут. Успех и провал workflow уходят сообщением в Telegram через `ADMIN_BOT_TOKEN`/`ADMIN_ID`.
 
 ### Откат
 
@@ -305,42 +275,35 @@ make rollback TAG=<sha>   # правит IMAGE_TAG в .env и поднимает
 docker compose ps         # убедиться, что migrate завершился, а сервисы healthy
 ```
 
-### justray и ротатор на VPS
+### Бэкапы
 
-Прокси для Telegram живёт на хосте, а не в контейнере: контейнеры ходят в
-`host.docker.internal:10808` (`extra_hosts: host-gateway` в compose).
+Для PostgreSQL снимается логический дамп без остановки ботов:
 
-1. **justray в режиме прокси.** Включить mixed in-bound на `127.0.0.1:10808`
-   в режиме прокси, **оставив `allow_lan` выключенным**: в justray это булев
-   переключатель без адреса, поэтому `on` слушает `0.0.0.0` и публичный SOCKS5
-   оказывается на IP VPS. Проверить: `ss -ltnp | grep 10808` должен показать
-   только `127.0.0.1:10808`.
-2. **Мост docker → justray.** Контейнеры до `127.0.0.1` не достучатся, а
-   `allow_lan` включать нельзя, поэтому docker-мост пробрасывается на loopback
-   in-bound: `make install-justray-inbound-proxy` (снять —
-   `make uninstall-justray-inbound-proxy`). Ставится пара
-   `justray-inbound-proxy.socket` + `.service`: сокет слушает **только** адрес
-   docker-моста (то, во что резолвится `host.docker.internal` в контейнерах), а
-   `systemd-socket-proxyd` перекладывает байты в `127.0.0.1:10808`. Байты
-   идут как есть, поэтому смешанному in-bound не важно, SOCKS5 там был или HTTP.
-   На публичном интерфейсе не слушает ничего, правило файрвола на 10808 не
-   нужно. Адрес и наличие `systemd-socket-proxyd` берутся из живой системы, а
-   при неудаче установка падает, а не подставляет `0.0.0.0`.
-3. **Ротатор.** `make build-justray-rotate` и `make install-justray-rotate`
-   ставят `justray-rotate.service` как systemd **user**-юнит
-   (`configs/justray-rotate.service`); `make uninstall-justray-rotate` его
-   снимает. Он дергает `JUSTRAY_PROBE_URL` через `JUSTRAY_PROBE_PROXY` и после
-   `JUSTRAY_FAILURE_THRESHOLD` неудач переключает justray на следующий живой
-   не-RU узел по кругу (`justray subscription list --json`, `JUSTRAY_EXCLUDE`
-   добавляет свои подстроки к исключениям по умолчанию). `JUSTRAY_PROBE_PROXY`
-   — адрес с самого хоста (по умолчанию `127.0.0.1:10808`), и он намеренно не
-   равен `JUSTRAY_PROXY_ADDR`: ротатор крутится на хосте, где
-   `host.docker.internal` не резолвится, и проба падала бы всегда. Проверка
-   вживую: `systemctl --user status justray-rotate`, журнал —
-   `journalctl --user -u justray-rotate`.
-4. **Переменные.** В `.env` на VPS: `JUSTRAY_PROXY_ADDR` (для контейнеров
-   `host.docker.internal:10808`), секреты VK (`VK_GROUP_TOKEN`, `VK_GROUP_ID`) и
-   `IMAGE_TAG` последнего рабочего SHA.
+```sh
+docker compose exec -T db pg_dump -U postgres -Fc raspishika > raspishika-$(date +%F).dump
+pg_restore -l raspishika-$(date +%F).dump   # архив читается
+```
+
+`pg_dump -Fc` снимает согласованный снимок на живой базе, поэтому окно простоя не нужно.
+
+Для SQLite бэкап делается остановкой писателей и копированием файла:
+
+```sh
+docker compose stop bot adminbot vkbot
+cp storage/database/data.db storage/database/data.db.bak
+docker compose up -d
+```
+
+Копия файла живой SQLite-базы несогласована — после чистого выключения `data.db-wal` должен быть пустым, иначе бэкап невалиден. Регулярность: раз в сутки и перед каждым деплоем, меняющим схему.
+
+### justray и ротатор
+
+Прокси для Telegram может жить на хосте: контейнеры ходят в `host.docker.internal:10808` (`extra_hosts: host-gateway` в compose).
+
+1. **justray в режиме прокси.** Включить mixed in-bound на `127.0.0.1:10808` в режиме прокси, **оставив `allow_lan` выключенным**: в justray это булев переключатель без адреса, поэтому `on` слушает `0.0.0.0` и публичный SOCKS5 оказывается на IP хоста. Проверить: `ss -ltnp | grep 10808` должен показать только `127.0.0.1:10808`.
+2. **Мост docker → justray.** Контейнеры до `127.0.0.1` не достучатся, а `allow_lan` включать нельзя, поэтому docker-мост пробрасывается на loopback in-bound: `make install-justray-inbound-proxy` (снять — `make uninstall-justray-inbound-proxy`). Ставится пара `justray-inbound-proxy.socket` + `.service`: сокет слушает **только** адрес docker-моста (то, во что резолвится `host.docker.internal` в контейнерах), а `systemd-socket-proxyd` перекладывает байты в `127.0.0.1:10808`. Байты идут как есть, поэтому смешанному in-bound не важно, SOCKS5 там был или HTTP. На публичном интерфейсе не слушает ничего, правило файрвола на 10808 не нужно. Адрес и наличие `systemd-socket-proxyd` берутся из живой системы, а при неудаче установка падает, а не подставляет `0.0.0.0`.
+3. **Ротатор.** `make build-justray-rotate` и `make install-justray-rotate` ставят `justray-rotate.service` как systemd **user**-юнит (`configs/justray-rotate.service`); `make uninstall-justray-rotate` его снимает. Он дергает `JUSTRAY_PROBE_URL` через `JUSTRAY_PROBE_PROXY` и после `JUSTRAY_FAILURE_THRESHOLD` неудач переключает justray на следующий живой не-RU узел по кругу (`justray subscription list --json`, `JUSTRAY_EXCLUDE` добавляет свои подстроки к исключениям по умолчанию). `JUSTRAY_PROBE_PROXY` — адрес с самого хоста (по умолчанию `127.0.0.1:10808`), и он намеренно не равен `JUSTRAY_PROXY_ADDR`: ротатор крутится на хосте, где `host.docker.internal` не резолвится, и проба падала бы всегда. Проверка вживую: `systemctl --user status justray-rotate`, журнал — `journalctl --user -u justray-rotate`.
+4. **Переменные.** В `.env` на хосте: `JUSTRAY_PROXY_ADDR` (для контейнеров `host.docker.internal:10808`), секреты VK (`VK_GROUP_TOKEN`, `VK_GROUP_ID`) и `IMAGE_TAG` последнего рабочего SHA.
 5. **Проверка, что боты реально пошли через justray.**
 
    ```sh
@@ -348,21 +311,9 @@ docker compose ps         # убедиться, что migrate завершил�
    docker compose logs bot vkbot adminbot | grep -i "using proxy"
    ```
 
-   Ожидается в каждом процессе строка с `proxy=host.docker.internal:10808`:
-   `Telegram bot using proxy` — основной бот, `Admin reporter using proxy` —
-   админ-бот (он поднимается во всех трёх: `bot`, `vkbot` и отдельный
-   `adminbot`). В процессе `vkbot` это единственная такая строка, и это
-   нормально: сам VK-клиент через прокси не ходит, пул использует только
-   админ-репортер внутри него.
+   Ожидается в каждом процессе строка с `proxy=host.docker.internal:10808`: `Telegram bot using proxy` — основной бот, `Admin reporter using proxy` — админ-бот (он поднимается во всех трёх: `bot`, `vkbot` и отдельный `adminbot`). В процессе `vkbot` это единственная такая строка, и это нормально: сам VK-клиент через прокси не ходит, пул использует только админ-репортер внутри него.
 
-   **Не считать проблемой `WRN Pool proxy dropped error="proxy unavailable"`.**
-   `go-tg-proxy` при каждой ревалидации тёплого пула проверяет его целиком и
-   пишет такую строку на каждый мёртвый бесплатный прокси, а бан-лист
-   (`internal/proxyfail`) живёт в памяти, поэтому после рестарта контейнера
-   проверяется весь список заново. Пока justray жив, бесплатные прокси
-   не используются, но продолжают опрашиваться: эти предупреждения — фон, а не
-   признак поломки justray. Признак настоящей проблемы — в строках `using proxy`
-   вместо justray стоит чужой адрес.
+   **Не считать проблемой `WRN Pool proxy dropped error="proxy unavailable"`.** `go-tg-proxy` при каждой ревалидации тёплого пула проверяет его целиком и пишет такую строку на каждый мёртвый бесплатный прокси, а бан-лист (`internal/proxyfail`) живёт в памяти, поэтому после рестарта контейнера проверяется весь список заново. Пока justray жив, бесплатные прокси не используются, но продолжают опрашиваться: эти предупреждения — фон, а не признак поломки justray. Признак настоящей проблемы — в строках `using proxy` вместо justray стоит чужой адрес.
 
 ---
 

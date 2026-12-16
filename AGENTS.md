@@ -34,9 +34,11 @@ viper + godotenv (`.env` at repo root), defaults in `pkg/config/config.go`, keys
 
 ## Database
 
-SQLite at `storage/database/data.db`, accessed via GORM (`database.Open` returns `*gorm.DB`). Migrations are managed by goose (`github.com/pressly/goose/v3`): `migrations/NNNNN_name.sql` files with a `-- +goose Up` annotation, tracked in the `goose_db_version` table — never edit an already-applied migration; add a new numbered file instead.
+Production runs PostgreSQL 16 (compose service `db`, no published port) and falls back to SQLite in `storage/database/data.db` while `DB_DRIVER=sqlite3`; both go through GORM (`database.Open` returns `*gorm.DB`). Migrations are managed by goose (`github.com/pressly/goose/v3`): SQLite files in `migrations/NNNNN_name.sql`, PostgreSQL files in `migrations/postgres/NNNNN_name.sql`, both with a `-- +goose Up` annotation and tracked in the `goose_db_version` table — never edit an already-applied migration; add a new numbered file instead. The two sets are numbered independently on purpose (SQLite reaches `00008`, PostgreSQL `00006`) and goose picks the subdirectory from the driver.
 
-`DB_AUTO_MIGRATE` (default `true`) decides whether `database.Open` runs `goose.Up` itself. Leave it on for local runs, and set it to `false` everywhere several processes share one file: in Docker the `migrate` service applies them and everything else waits for it. The postgres set lives in `migrations/postgres/`.
+`DB_AUTO_MIGRATE` (default `true`) decides whether `database.Open` runs `goose.Up` itself. Leave it on for local runs, and set it to `false` everywhere several processes share one database: in Docker the `migrate` service applies them and everything else waits for it.
+
+Backups are logical dumps, not file copies: `docker compose exec -T db pg_dump -U postgres -Fc raspishika` (see «Бэкапы» in README).
 
 ## Tests
 
