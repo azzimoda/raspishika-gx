@@ -15,14 +15,11 @@ import (
 )
 
 const (
-	startMessageText = `
-Привет! Со мной ты можешь легко получить расписание своей группы и любого преподавателя
+	startMessageText = `Привет! Я могу отправить расписание любых групп и преподавателей МПК.
 
-Для начала нужно задать свою группу, после этого можно будет использовать команды /week, /tomorrow, /today и настроить рассылки. Прочие функции перечислены в /help
+Задай свою группу в /settings для рассылок и быстрых команд: /week, /today, /tomorrow. Все команды — в /help. Расписание других групп можно получить по названию, а преподавателей через /teacher. Также можно использовать кнопки под полем ввода.
 
-Помимо команд можно использовать кнопки клавиатуры, а также меня можно добавить в групповой чат
-
-Подпишись на канал разработчика @mazzaLLM, где ты можешь найти последние новости и обсудить бота в комментариях`
+Новости и обратная связь — @mazzaLLM.`
 	helpMessageText = `Основные команды:
 
 • /week — Расписание на неделю
@@ -51,22 +48,28 @@ const (
 func (h *handler) handleCmdStart(ctx context.Context, b *bot.Bot, update *models.Update) {
 	log.Debug().Msg("Handling command start...")
 
+	chat, ok := ctx.Value(keyChat).(*model.Chat)
+	if !ok {
+		addHandlerCtxErr(ctx, fmt.Errorf("failed to get chat from handler context"))
+		return
+	}
+
+	if chat.GroupName != nil && string(refutil.DerefOrTypeDefault(chat.GroupName)) != "" {
+		h.handleCmdWeek(ctx, b, update)
+		log.Info().Msg("Handled start")
+		return
+	}
+
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:          update.Message.Chat.ID,
 		MessageThreadID: update.Message.MessageThreadID,
 		Text:            startMessageText,
+		ReplyMarkup:     botutil.MainMenuMarkup(chat.IsPrivate()),
 	})
 	addHandlerCtxErr(ctx, err)
 
 	if err == nil {
-		chat, ok := ctx.Value(keyChat).(*model.Chat)
-		if !ok {
-			addHandlerCtxErr(ctx, fmt.Errorf("failed to get chat from handler context"))
-			return
-		}
-		if chat.GroupName == nil || string(refutil.DerefOrTypeDefault(chat.GroupName)) == "" {
-			h.offerToSetGroupOnStart(ctx, b, chat, update)
-		}
+		h.offerToSetGroupOnStart(ctx, b, chat, update)
 	}
 	log.Info().Msg("Handled start")
 }

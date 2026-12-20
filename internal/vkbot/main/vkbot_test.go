@@ -722,3 +722,51 @@ func TestStopCommandReportsAndDeletesChat(t *testing.T) {
 		t.Fatalf("stop confirmation not sent, messages = %+v", m.messages)
 	}
 }
+
+func TestStartWithoutGroupSendsGreetingAndDepartmentMenu(t *testing.T) {
+	b, m, _, s := testBot()
+	s.departments = []model.Department{{ID: "1", Name: "СОНХ"}}
+
+	run(t, b, incoming(10, 10, "/start"))
+
+	if len(m.messages) != 2 {
+		t.Fatalf("messages = %d, want greeting and department menu", len(m.messages))
+	}
+	if m.messages[0].text != startMessageText || m.messages[0].keyboard == nil {
+		t.Fatalf("first message = %+v, want greeting with keyboard", m.messages[0])
+	}
+	if !strings.Contains(m.messages[1].text, "Выберите отделение") || m.messages[1].keyboard == nil {
+		t.Fatalf("second message = %+v, want department menu", m.messages[1])
+	}
+	if got := b.getSession(incoming(10, 10, "")); got.kind != "group" {
+		t.Fatalf("session = %+v, want group selection", got)
+	}
+}
+
+func TestStartWithGroupSendsWeekSchedule(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		peerID int64
+	}{
+		{"private chat", 10},
+		{"group chat", 2000000001},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, m, c, s := testBot()
+			addChat(c, tc.peerID, model.ChatAccessAll)
+			s.schedule = &model.ScheduleData{Days: []model.ScheduleDay{{
+				Date: "05.09.2026", Weekday: "суббота",
+				Pairs: []model.Pair{{Kind: model.PairKindSubject, Discipline: "Математика"}},
+			}}}
+
+			run(t, b, incoming(tc.peerID, 10, "/start"))
+
+			if m.photos != 1 || len(m.messages) != 0 {
+				t.Fatalf("photos = %d, messages = %d, want only the week schedule", m.photos, len(m.messages))
+			}
+			if s.requested.Name() != "ИСПт-22-(9)-2" {
+				t.Fatalf("schedule for %q, want configured group", s.requested.Name())
+			}
+		})
+	}
+}

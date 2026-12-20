@@ -98,7 +98,13 @@ func New(api BotAPI, services *service.Services, report reporter.Reporter) *Bot 
 	return b
 }
 
-const helpText = `Расписание во ВКонтакте:
+const startMessageText = `Привет! Я могу отправить расписание любых групп и преподавателей.
+
+Задай свою группу в /settings для рассылок и быстрых команд: /week, /today, /tomorrow. Все команды — в /help. Расписание других групп можно получить по названию, а преподавателей через /teacher. Также можно использовать кнопки под полем ввода.
+
+Новости и обратная связь — https://t.me/mazzaLLM`
+
+const helpText = `Расписание:
 /today — сегодня
 /tomorrow — завтра
 /week — неделя в картинке
@@ -257,11 +263,14 @@ func (b *Bot) Handle(ctx context.Context, msg vkclient.Message) (result error) {
 	switch command {
 	case "start":
 		b.clearSession(msg)
-		if chat.GroupName == nil || string(*chat.GroupName) == "" {
+		if chat.GroupName == nil || strings.TrimSpace(string(*chat.GroupName)) == "" {
+			if err := b.send(ctx, msg.PeerID, startMessageText, mainKeyboard()); err != nil {
+				return err
+			}
 			b.offerToSetGroupOnStart(ctx, msg, chat)
 			return nil
 		}
-		return b.send(ctx, msg.PeerID, "Привет! Я помогу с расписанием группы и преподавателей. Используйте команды на клавиатуре или /help.", mainKeyboard())
+		return b.groupSchedule(ctx, chat, msg, "week", "")
 	case "help":
 		return b.send(ctx, msg.PeerID, helpText, mainKeyboard())
 	case "cancel":
