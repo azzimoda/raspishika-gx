@@ -468,7 +468,7 @@ func (s *BroadcastService) sendPairNotificatins(
 		}
 		switch pair.Kind {
 		case model.PairKindEmpty, model.PairKindEvent, model.PairKindIGA,
-			model.PairKindVacation, model.PairKindPractice:
+			model.PairKindVacation, model.PairKindPractice, model.PairKindSession:
 
 			continue
 		}
