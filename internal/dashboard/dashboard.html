@@ -283,6 +283,14 @@ async function loadStats() {
   const badge = document.getElementById('periodBadge');
   const exportBtn = document.getElementById('exportBtn');
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token') || '';
+
+  if (!token) {
+    document.body.innerHTML = '<div style="padding:24px;text-align:center;color:#dc2626"><h2>Ошибка доступа</h2><p>Не указан токен доступа. Откройте страницу с параметром <code>?token=...</code></p></div>';
+    return;
+  }
+
   let period = select.value;
   if (period === 'custom') {
     const from = document.getElementById('dateFrom').value;
@@ -294,13 +302,14 @@ async function loadStats() {
     period = from + '..' + to;
   }
 
+  const qs = '?period=' + encodeURIComponent(period) + (token ? '&token=' + encodeURIComponent(token) : '');
   badge.textContent = 'Период: ' + period;
   exportBtn.onclick = () => {
-    window.location.href = '/api/export?period=' + encodeURIComponent(period);
+    window.location.href = '/api/export' + qs;
   };
 
   try {
-    const resp = await fetch('/api/stats?period=' + encodeURIComponent(period));
+    const resp = await fetch('/api/stats' + qs);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     currentStats = await resp.json();
 
