@@ -46,6 +46,15 @@
 
 Команды: `/dashboard <период>` — общая статистика (чаты, апдейты, рассылки, запросы), `/errors <период>` — самые частые ошибки за период отдельно по источникам (обработчики апдейтов и доставка рассылок), с нормализацией динамических фрагментов (задержки ретраев, id, имена файлов) и сортировкой по частоте. Период в обеих командах задаётся как `7d`, `2026-08-20..2026-08-27` или `24h@2026-08-20 12:00`; по умолчанию — сутки. Кнопка «Export JSON» выгружает статистику файлом, включая раздел `errors`.
 
+Также доступен полноценный **веб-дашборд** (`cmd/dashboard`) — отдельный HTTP-сервер на Gin с той же статистикой в браузере, защищённый токеном `DASHBOARD_TOKEN`. Порт проброшен только на `127.0.0.1:8081`, поэтому доступ организуется через SSH-туннель:
+
+```sh
+ssh -L 8081:localhost:8081 user@vps
+http://localhost:8081/?token=<DASHBOARD_TOKEN>
+```
+
+Подробнее см. раздел «Веб-дашборд администратора».
+
 ### VK-бот (`cmd/vkbot`)
 
 Зеркало Telegram-бота для сообществ VK через VK Bots Long Poll: то же расписание (группы и преподаватели) с навигацией по дням, настройки беседы и пейджинг. VK-бот **не предоставляет админ-функций** (доступ, `access`/`setaccess`) — они есть только в Telegram.
@@ -53,6 +62,30 @@
 Для запуска нужны сообщество VK с включённым Long Poll и ключ доступа: `VK_GROUP_TOKEN`, `VK_GROUP_ID`, `VK_API_VERSION` (по умолчанию `5.199`). Ключи задаются в `.env` — см. [Сборка и запуск](#сборка-и-запуск).
 
 Рассылки (ежедневная, перед парами, об изменениях) работают и для VK: чаты платформы различаются колонкой `platform`, задачи `broadcast_jobs` обслуживаются своим процессом. Для отладки без живого скрейпинга есть `cmd/fakevkbot` с фейковыми данными (`internal/fakescraper`).
+
+### Веб-дашборд администратора
+
+Помимо команд `/dashboard <период>` и `/errors <период>` в админ-боте, доступен полноценный веб-дашборд (`cmd/dashboard`) — отдельный HTTP-сервер на Gin с HTML-страницей статистики и JSON API.
+
+**Доступ:**
+1. Задайте `DASHBOARD_TOKEN` в `.env` (например, `openssl rand -hex 24`).
+2. Поднимите стек: `docker compose up -d dashboard` (сервис `dashboard` уже входит в `compose.yaml` и `compose.fakeapi.yaml`).
+3. На вашем ПК создайте SSH-туннель:
+   ```sh
+   ssh -L 8081:localhost:8081 user@vps
+   ```
+4. Откройте в браузере:
+   ```
+   http://localhost:8081/?token=<DASHBOARD_TOKEN>
+   ```
+
+Порт `8081` проброшен только на `127.0.0.1` хоста, не Öffnet на публичный интерфейс. Токен передаётся либо в query-параметре `?token=`, либо заголовком `Authorization: Bearer <токен>`.
+
+На странице дашборда доступны:
+- КИП-метрики (чаты, апдейты, рассылка, запросы, ошибки)
+- Разворачиваемые секции: чаты, группы, апдейты, рассылка, запросы, ошибки, настройки
+- Селектор периода: `7d`, `1d`, `30d`, `90d` или произвольный диапазон дат
+- Кнопка «Export JSON» для скачивания статистики в виде файла
 
 ---
 
@@ -88,6 +121,7 @@
 
 - `cmd/bot` — Telegram-бот. Хранит данные в SQLite или PostgreSQL (доступ через GORM, миграции через goose — либо при открытии БД при `DB_AUTO_MIGRATE=true`, либо отдельным сервисом `migrate` в Docker), рендерит скриншоты расписания через собственный браузер Chromium (`chromedp`), расписания получает по HTTP от API.
 - `cmd/adminbot` — отдельный админ-бот для мониторинга, статистики и ручных рассылок (`ADMIN_BOT_TOKEN`/`ADMIN_ID`). Работает как отдельный процесс, ручные рассылки отдаёт в очередь `broadcast_jobs`, которую разбирают основные боты.
+- `cmd/dashboard` — веб-дашборд администратора: HTTP-сервер на Gin с HTML-страницей статистики и JSON API (`/api/stats`, `/api/export`). Читает ту же БД, защищён токеном `DASHBOARD_TOKEN`, порт проброшен только на `127.0.0.1:8081` (доступ через SSH-туннель).
 - `cmd/vkbot` — VK-бот для сообществ: зеркало Telegram-бота (расписание, преподаватели, настройки беседы) через VK Bots Long Poll (`internal/vkbot/*`, `messenger.VK`). Использует ту же БД и рассылки, отличается колонкой `platform`.
 - `cmd/fakevkbot` — VK-бот на фейковых данных (`internal/fakescraper`) без обращения к API, для локальной разработки.
 - `cmd/api` — HTTP-сервис скрейпинга. Собирает расписание с `coworking.tyuiu.ru` напрямую по HTTP (`internal/api/scraper`), кэширует результаты в Redis и отдаёт по `/api/v1/*` (Swagger-документация доступна по адресам `/swagger/index.html` (UI) и `/swagger/doc.json`). Бот обращается к нему через `internal/apiclient` по `SCRAPER_HOST`/`SCRAPER_PORT`.
@@ -96,7 +130,7 @@
 
 Для локальной разработки с демо-данными (без реального скрейпинга) есть `cmd/fakeapi` и `cmd/fakebot`.
 
-Образы: `bot.Dockerfile` собирает в один образ `bot`, `adminbot`, `vkbot`, `fakevkbot` и `migrate` (нужен CGO и Chromium); `api.Dockerfile` — `api` и `fakeapi`. Сервисы `adminbot`, `vkbot` и `migrate` в compose запускаются из того же образа бота через свой `entrypoint`.
+Образы: `bot.Dockerfile` собирает в один образ `bot`, `adminbot`, `vkbot`, `fakevkbot`, `dashboard` и `migrate` (нужен CGO и Chromium); `api.Dockerfile` — `api` и `fakeapi`. Сервисы `adminbot`, `vkbot`, `dashboard` и `migrate` в compose запускаются из того же образа бота через свой `entrypoint`.
 
 ## Сборка и запуск
 
@@ -146,6 +180,7 @@ make build-bot    # только бот (./cmd/bot, нужен CGO и Chromium)
 make build-vkbot  # VK-бот (./cmd/vkbot)
 make build-adminbot  # админ-бот (./cmd/adminbot)
 make build-api    # API-скрейпер (./cmd/api)
+make build-dashboard # веб-дашборд (./cmd/dashboard)
 make build-fakeapi / build-fakebot / build-fakevkbot  # демо-бинарники
 make build-justray-rotate       # ротатор узлов justray в ~/.local/bin
 make install-justray-rotate     # сборка + установка systemd user-юнита
@@ -161,7 +196,7 @@ make down         # остановить текущий стек
 make logs         # docker compose logs -f
 make rollback TAG=<sha>   # откатить прод на предыдущий образ по SHA
 make bump-proxy VERSION=<v>   # обновить github.com/azzimoda/go-tg-proxy
-make run-api / run-vkbot / run-fakeapi / run-fakebot / run-adminbot / run-fakevkbot
+make run-api / run-vkbot / run-fakeapi / run-fakebot / run-adminbot / run-dashboard / run-fakevkbot
 make clean        # go clean + docker compose down
 ```
 
@@ -264,7 +299,7 @@ Workflow `.github/workflows/deploy.yaml` срабатывает на push в `ma
 - **verify** — `gofmt -l internal/ cmd/ pkg/`, `go vet ./...`, `go test ./...`, `make test-pg` на поднятом рядом сервисом `postgres:16-alpine` и `go build ./...` (те же шаги, что делает `make check`, плюс PG-тесты; упавший gate останавливает деплой);
 - **deploy** — сборка `api.Dockerfile` и `bot.Dockerfile` с публикацией в Docker Hub дважды: тегом `latest` и тегом commit SHA. Старые образы намеренно не вычищаются — без них откат невозможен.
 
-Дальше deploy по SSH: `git pull`, точечная замена в `.env` строки `IMAGE_TAG` на SHA коммита (секреты в `.env` не трогаются), затем `docker compose pull && down && up -d`. После `up -d` workflow ждёт завершения `migrate` (`docker compose wait migrate`) и проверяет, что `bot`, `adminbot` и `vkbot` остались запущенными: упавшая миграция или упавший бот роняют деплой, а не остаются незамеченными. Шаг ограничен `command_timeout: 60m`, потому что pull образов может идти дольше дефолтных 10 минут. Успех и провал workflow уходят сообщением в Telegram через `ADMIN_BOT_TOKEN`/`ADMIN_ID`.
+Дальше deploy по SSH: `git pull`, точечная замена в `.env` строки `IMAGE_TAG` на SHA коммита (секреты в `.env` не трогаются), затем `docker compose pull && down && up -d`. После `up -d` workflow ждёт завершения `migrate` (`docker compose wait migrate`) и проверяет, что `bot`, `adminbot`, `vkbot` и `dashboard` остались запущенными: упавшая миграция или упавший сервис роняют деплой, а не остаются незамеченными. Шаг ограничен `command_timeout: 60m`, потому что pull образов может идти дольше дефолтных 10 минут. Успех и провал workflow уходят сообщением в Telegram через `ADMIN_BOT_TOKEN`/`ADMIN_ID`.
 
 ### Откат
 
@@ -289,7 +324,7 @@ pg_restore -l raspishika-$(date +%F).dump   # архив читается
 Для SQLite бэкап делается остановкой писателей и копированием файла:
 
 ```sh
-docker compose stop bot adminbot vkbot
+docker compose stop bot adminbot vkbot dashboard
 cp storage/database/data.db storage/database/data.db.bak
 docker compose up -d
 ```

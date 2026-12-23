@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд Распиши-ка</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  margin: 0; padding: 0;
+  background: #f5f7fa; color: #1a1a1a;
+}
+.header {
+  background: #1a1a1a; color: #fff;
+  padding: 16px 24px; display: flex; align-items: center; gap: 16px;
+}
+.header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.token-bar {
+  margin-left: auto; font-size: 12px; color: #888;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+.controls {
+  display: flex; gap: 12px; align-items: center;
+  margin-bottom: 24px; flex-wrap: wrap;
+}
+.controls select, .controls input {
+  padding: 8px 12px; font-size: 14px; border: 1px solid #ccc;
+  border-radius: 6px; background: #fff;
+}
+.controls button {
+  padding: 8px 16px; font-size: 14px; background: #1a1a1a; color: #fff;
+  border: none; border-radius: 6px; cursor: pointer;
+}
+.controls button:hover { background: #333; }
+.controls button.export {
+  background: #2e7d32;
+}
+.controls button.export:hover { background: #1b5e20; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+.kpi .label { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.kpi .value { font-size: 24px; font-weight: 700; color: #1a1a1a; }
+.kpi .sub { font-size: 13px; color: #666; margin-top: 4px; }
+
+.section { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+.section-header {
+  padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  font-size: 15px; font-weight: 600; color: #1a1a1a; display: flex; justify-content: space-between; align-items: center;
+}
+.section-header .toggle {
+  font-size: 12px; color: #666; cursor: pointer; user-select: none;
+}
+.section-header .toggle:hover { color: #1a1a1a; }
+.section-body { padding: 0; }
+.section-body.collapsed { display: none; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+tr:hover { background: #f8fafc; }
+tr:last-child td { border-bottom: none; }
+
+.metric-row { display: flex; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid #f1f5f9; }
+.metric-row:last-child { border-bottom: none; }
+.metric-row .label { color: #475569; }
+.metric-row .value { font-weight: 600; color: #1a1a1a; }
+.metric-row .value.warn { color: #b45309; }
+.metric-row .value.error { color: #dc2626; }
+
+.details { padding: 16px 20px; }
+.details p { margin: 0 0 8px 0; font-size: 13px; color: #475569; }
+
+.empty { padding: 24px; text-align: center; color: #666; font-size: 14px; }
+
+.period-badge {
+  display: inline-block; padding: 4px 10px; background: #e2e8f0; color: #475569;
+  border-radius: 4px; font-size: 12px; font-weight: 600; margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+  .container { padding: 12px; }
+  .controls { flex-direction: column; align-items: stretch; }
+  .controls select, .controls input, .controls button { width: 100%; }
+  .kpis { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Дашборд Распиши-ка</h1>
+  <div class="token-bar">Админ-панель · токен защищён</div>
+</div>
+<div class="container">
+  <div class="controls">
+    <select id="periodSelect">
+      <option value="7d">7 дней</option>
+      <option value="1d">1 день</option>
+      <option value="30d">30 дней</option>
+      <option value="90d">90 дней</option>
+      <option value="custom">Произвольный диапазон</option>
+    </select>
+    <div id="customRange" style="display:none; gap:8px;">
+      <input type="date" id="dateFrom">
+      <input type="date" id="dateTo">
+    </div>
+    <button class="export" id="exportBtn">Export JSON</button>
+  </div>
+
+  <div id="periodBadge" class="period-badge"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Чаты</span>
+      <span class="toggle" onclick="toggleSection(this, 'chatsBody')">▾</span>
+    </div>
+    <div class="section-body" id="chatsBody">
+      <div class="details" id="chatsDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Группы</span>
+      <span class="toggle" onclick="toggleSection(this, 'groupsBody')">▾</span>
+    </div>
+    <div class="section-body" id="groupsBody">
+      <div class="details" id="groupsDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Апдейты</span>
+      <span class="toggle" onclick="toggleSection(this, 'updatesBody')">▾</span>
+    </div>
+    <div class="section-body" id="updatesBody">
+      <div class="details" id="updatesDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Рассылка</span>
+      <span class="toggle" onclick="toggleSection(this, 'broadcastBody')">▾</span>
+    </div>
+    <div class="section-body" id="broadcastBody">
+      <div class="details" id="broadcastDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Запросы</span>
+      <span class="toggle" onclick="toggleSection(this, 'requestsBody')">▾</span>
+    </div>
+    <div class="section-body" id="requestsBody">
+      <div class="details" id="requestsDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Ошибки</span>
+      <span class="toggle" onclick="toggleSection(this, 'errorsBody')">▾</span>
+    </div>
+    <div class="section-body" id="errorsBody">
+      <div class="details" id="errorsDetails"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span>Настройки</span>
+      <span class="toggle" onclick="toggleSection(this, 'configBody')">▾</span>
+    </div>
+    <div class="section-body" id="configBody">
+      <div class="details" id="configDetails"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStats = null;
+
+function escapeHtml(text) {
+  if (!text) return text;
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function formatNumber(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+}
+
+function renderKpis(general) {
+  const container = document.getElementById('kpis');
+  container.innerHTML = '';
+
+  const kpis = [
+    { label: 'Чатов всего', value: formatNumber(general.ChatsTotal ?? 0), sub: 'Приват/Груп: ' + general.ChatsPrivate + ' / ' + (general.ChatsTotal - general.ChatsPrivate) },
+    { label: 'DAU', value: formatNumber(general.DistinctChats ?? 0), sub: 'Уникальных чатов с апдейтами' },
+    { label: 'Апдейтов', value: formatNumber(general.UpdatesTotal ?? 0), sub: 'Успех: ' + formatNumber(general.UpdatesSuccess ?? 0) },
+    { label: 'Задержка (мс)', value: (general.UpdateLatency && general.UpdateLatency.AvgMs ? general.UpdateLatency.AvgMs : 0), sub: 'avg / p95 / max: ' + (general.UpdateLatency ? general.UpdateLatency.AvgMs + '/' + general.UpdateLatency.P95Ms + '/' + general.UpdateLatency.MaxMs : '—') },
+    { label: 'Задач рассылки', value: formatNumber(general.BroadcastTasks ?? 0), sub: 'Доставлено: ' + formatNumber(general.BroadcastLogs ?? 0) },
+    { label: 'Запросов', value: formatNumber(general.RequestsActual ?? 0), sub: 'из ' + formatNumber(general.RequestsPotential ?? 0) + ' потенциальных' },
+  ];
+
+  kpis.forEach(k => {
+    const div = document.createElement('div');
+    div.className = 'kpi';
+    div.innerHTML = '<div class="label">' + escapeHtml(k.label) + '</div><div class="value">' + escapeHtml(k.value) + '</div><div class="sub">' + escapeHtml(k.sub) + '</div>';
+    container.appendChild(div);
+  });
+}
+
+function renderMetricRow(containerId, rows) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  rows.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'metric-row';
+    div.innerHTML = '<span class="label">' + escapeHtml(r.label) + '</span><span class="value' + (r.class || '') + '">' + escapeHtml(r.value) + '</span>';
+    container.appendChild(div);
+  });
+}
+
+function renderTable(containerId, header, rows, emptyMsg) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  if (!rows || rows.length === 0) {
+    container.innerHTML = '<div class="empty">' + escapeHtml(emptyMsg || 'Нет данных') + '</div>';
+    return;
+  }
+  const table = document.createElement('table');
+  const thead = document.createElement('thead');
+  const tr = document.createElement('tr');
+  header.forEach(h => {
+    const th = document.createElement('th');
+    th.textContent = h;
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr);
+  table.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+    row.forEach(cell => {
+      const td = document.createElement('td');
+      td.textContent = cell;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  container.appendChild(table);
+}
+
+function renderSection(id, html) {
+  const container = document.getElementById(id);
+  container.innerHTML = html;
+}
+
+function toggleSection(el, bodyId) {
+  const body = document.getElementById(bodyId);
+  if (body.classList.contains('collapsed')) {
+    body.classList.remove('collapsed');
+    el.textContent = '▾';
+  } else {
+    body.classList.add('collapsed');
+    el.textContent = '▸';
+  }
+}
+
+async function loadStats() {
+  const select = document.getElementById('periodSelect');
+  const custom = document.getElementById('customRange');
+  const badge = document.getElementById('periodBadge');
+  const exportBtn = document.getElementById('exportBtn');
+
+  let period = select.value;
+  if (period === 'custom') {
+    const from = document.getElementById('dateFrom').value;
+    const to = document.getElementById('dateTo').value;
+    if (!from || !to) {
+      alert('Укажите обе даты');
+      return;
+    }
+    period = from + '..' + to;
+  }
+
+  badge.textContent = 'Период: ' + period;
+  exportBtn.onclick = () => {
+    window.location.href = '/api/export?period=' + encodeURIComponent(period);
+  };
+
+  try {
+    const resp = await fetch('/api/stats?period=' + encodeURIComponent(period));
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    currentStats = await resp.json();
+
+    document.title = 'Дашборд Распиши-ка — ' + escapeHtml(currentStats.period);
+    renderKpis(currentStats.general);
+
+    // Чаты
+    const g = currentStats.general;
+    renderMetricRow('chatsDetails', [
+      { label: 'Всего чатов', value: formatNumber(g.ChatsTotal ?? 0) },
+      { label: 'Приватные / Групповые', value: g.ChatsPrivate + ' / ' + (g.ChatsTotal - g.ChatsPrivate) },
+      { label: 'Активные / Полуактивные / Неактивные', value: g.ChatsActive + ' / ' + g.ChatsSemiactive + ' / ' + g.ChatsInactive },
+      { label: 'Новых зарегистрировано', value: formatNumber(g.ChatsNew ?? 0) },
+      { label: 'DAU', value: formatNumber(g.DistinctChats ?? 0) },
+    ]);
+    if (g.ChatsByPlatform && Object.keys(g.ChatsByPlatform).length) {
+      const rows = Object.entries(g.ChatsByPlatform).map(([k, v]) => [k, formatNumber(v)]);
+      renderTable('chatsTable', ['Платформа', 'Чаты'], rows, 'Нет данных по платформам');
+      renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Чаты по платформам</h3><div id="chatsTable"></div>');
+    } else {
+      renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML);
+    }
+    if (g.Departments && g.Departments.length) {
+      const rows = g.Departments.map(d => [d.Name, formatNumber(d.Count)]);
+      renderTable('chatsTable2', ['Отдел', 'Чаты'], rows, 'Нет данных по отделам');
+      renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Чаты по отделам</h3><div id="chatsTable2"></div>');
+    }
+
+    // Группы
+    renderMetricRow('groupsDetails', [
+      { label: 'Групп всего', value: formatNumber(g.GroupsTotal ?? 0) },
+      { label: 'Чатов на группу', value: (g.ChatsPerGroup ?? 0).toFixed(2) },
+    ]);
+    if (g.TopGroups && g.TopGroups.length) {
+      const rows = g.TopGroups.map(t => [t.Name, formatNumber(t.Count)]);
+      renderTable('groupsTable', ['Группа', 'Чаты'], rows, 'Нет данных по топ-группам');
+      renderSection('groupsDetails', document.getElementById('groupsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Топ групп по чатам</h3><div id="groupsTable"></div>');
+    }
+
+    // Апдейты
+    const lat = g.UpdateLatency || {};
+    renderMetricRow('updatesDetails', [
+      { label: 'Всего апдейтов', value: formatNumber(g.UpdatesTotal ?? 0) },
+      { label: 'Успешных', value: formatNumber(g.UpdatesSuccess ?? 0) },
+      { label: 'Задержка avg/p95/max (мс)', value: (lat.AvgMs || 0) + ' / ' + (lat.P95Ms || 0) + ' / ' + (lat.MaxMs || 0) },
+    ]);
+    if (g.UpdatesByKind && Object.keys(g.UpdatesByKind).length) {
+      const rows = Object.entries(g.UpdatesByKind).map(([k, v]) => [k, formatNumber(v)]);
+      renderTable('updatesTable', ['Тип', 'Количество'], rows, 'Нет данных по типам');
+      renderSection('updatesDetails', document.getElementById('updatesDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Апдейты по типам</h3><div id="updatesTable"></div>');
+    }
+
+    // Рассылка
+    renderMetricRow('broadcastDetails', [
+      { label: 'Задач / Доставлено', value: formatNumber(g.BroadcastTasks ?? 0) + ' / ' + formatNumber(g.BroadcastLogs ?? 0) },
+      { label: 'Успешных', value: formatNumber(g.BroadcastSuccess ?? 0) },
+      { label: 'Ежедневная / Пары / Изменения / Массовая', value: g.BroadcastDaily + ' / ' + g.BroadcastPair + ' / ' + g.BroadcastChange + ' / ' + g.BroadcastMass },
+    ]);
+    if (g.BroadcastByKind && g.BroadcastByKind.length) {
+      const rows = g.BroadcastByKind.map(b => [b.KindLabel || b.Kind, formatNumber(b.Tasks), formatNumber(b.Groups), b.AvgElapsedMs + ' мс']);
+      renderTable('broadcastTable', ['Тип', 'Задачи', 'Группы', 'Среднее (мс)'], rows, 'Нет данных по типам рассылок');
+      renderSection('broadcastDetails', document.getElementById('broadcastDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Задачи рассылки по типам</h3><div id="broadcastTable"></div>');
+    }
+
+    // Запросы
+    renderMetricRow('requestsDetails', [
+      { label: 'Потенциальных', value: formatNumber(g.RequestsPotential ?? 0) },
+      { label: 'Реальных', value: formatNumber(g.RequestsActual ?? 0) },
+    ]);
+    if (g.TopRequestedSchedules && g.TopRequestedSchedules.length) {
+      const rows = g.TopRequestedSchedules.map(t => [t.Name, formatNumber(t.Count)]);
+      renderTable('requestsTable', ['Группа / Преподаватель', 'Запросы'], rows, 'Нет данных по запросам');
+      renderSection('requestsDetails', document.getElementById('requestsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Топ запрошенных расписаний</h3><div id="requestsTable"></div>');
+    }
+    if (g.RequestsByHour && g.RequestsByHour.length) {
+      const rows = g.RequestsByHour.map(t => [t.Time, formatNumber(t.Count)]);
+      renderTable('requestsTable2', ['Час', 'Запросы'], rows, 'Нет данных по часам');
+      renderSection('requestsDetails', document.getElementById('requestsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Запросы по часам</h3><div id="requestsTable2"></div>');
+    }
+
+    // Ошибки
+    const e = currentStats.errors;
+    const updateErrors = e.Updates || [];
+    const broadcastErrors = e.Broadcast || [];
+    const errRows = [];
+    if (updateErrors.length) {
+      errRows.push({ label: 'Ошибок обработчиков (всего)', value: formatNumber(e.UpdatesTotal ?? 0), class: ' error' });
+      updateErrors.forEach(row => {
+        errRows.push({ label: row.Message, value: formatNumber(row.Count) + ' (' + row.Percent + ')', class: '' });
+      });
+    }
+    if (broadcastErrors.length) {
+      errRows.push({ label: 'Ошибок рассылки (всего)', value: formatNumber(e.BroadcastTotal ?? 0), class: ' error' });
+      broadcastErrors.forEach(row => {
+        errRows.push({ label: row.Message, value: formatNumber(row.Count) + ' (' + row.Percent + ')', class: '' });
+      });
+    }
+    if (errRows.length === 0) {
+      errRows.push({ label: 'Нет ошибок за период', value: '—', class: '' });
+    }
+    renderMetricRow('errorsDetails', errRows);
+
+    // Настройки
+    const c = currentStats.config;
+    renderMetricRow('configDetails', [
+      { label: 'Всего чатов', value: formatNumber(c.ChatsTotal ?? 0) },
+      { label: 'С настроенной группой', value: formatNumber(c.ConfiguredGroupsTotal ?? 0) },
+      { label: 'Уникальных групп', value: formatNumber(c.ConfiguredGroupsUnique ?? 0) },
+      { label: 'Наблюдаемых групп', value: formatNumber(c.WatchedGroups ?? 0) },
+      { label: 'Ежедневная / Пары / Изменения', value: c.DailyEnabled + ' / ' + c.PairEnabled + ' / ' + c.ChangeEnabled },
+      { label: 'Тёмная тема', value: formatNumber(c.DarkEnabled ?? 0) },
+    ]);
+  } catch (err) {
+    alert('Не удалось загрузить статистику: ' + err.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const select = document.getElementById('periodSelect');
+  const custom = document.getElementById('customRange');
+  select.addEventListener('change', () => {
+    custom.style.display = select.value === 'custom' ? 'flex' : 'none';
+  });
+  loadStats();
+});
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
+	"github.com/azzimoda/raspishika-gx/internal/dashboard"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/repository"
 	"github.com/azzimoda/raspishika-gx/internal/service"
@@ -112,7 +113,7 @@ func TestBuildDashboard(t *testing.T) {
 		WatchedGroups:   2,
 	}
 
-	spec := periodSpec{start: time.Now().Add(-24 * time.Hour), end: time.Now(), isRelative: true}
+	spec := dashboard.PeriodSpec{Start: time.Now().Add(-24 * time.Hour), End: time.Now(), IsRelative: true}
 	blocks := buildDashboard(general, config, spec)
 	if len(blocks) != 2 {
 		t.Fatalf("expected 2 top-level blocks (heading + details), got %d", len(blocks))
@@ -157,10 +158,10 @@ func TestExportStatsPayload(t *testing.T) {
 	}
 
 	now := time.Now()
-	spec := periodSpec{start: now.Add(-24 * time.Hour), end: now, isRelative: true}
-	payload, err := exportStatsPayload(general, config, errors, spec)
+	spec := dashboard.PeriodSpec{Start: now.Add(-24 * time.Hour), End: now, IsRelative: true}
+	payload, err := dashboard.ExportStatsPayload(general, config, errors, spec)
 	if err != nil {
-		t.Fatalf("exportStatsPayload() error: %v", err)
+		t.Fatalf("dashboard.ExportStatsPayload() error: %v", err)
 	}
 
 	var out struct {
@@ -206,13 +207,13 @@ func TestDashboardExportMarkup(t *testing.T) {
 
 func TestExportFilename(t *testing.T) {
 	now := time.Now()
-	relative := periodSpec{start: now.Add(-24 * time.Hour), end: now, isRelative: true}
-	if got := exportFilename(relative); !strings.HasSuffix(got, "-1d.json") {
-		t.Fatalf("exportFilename(relative) = %q, want suffix -1d.json", got)
+	relative := dashboard.PeriodSpec{Start: now.Add(-24 * time.Hour), End: now, IsRelative: true}
+	if got := dashboard.ExportFilename(relative); !strings.HasSuffix(got, "-1d.json") {
+		t.Fatalf("dashboard.ExportFilename(relative) = %q, want suffix -1d.json", got)
 	}
-	rangeSpec := periodSpec{label: "2026-08-20 → 2026-08-27"}
-	if got := exportFilename(rangeSpec); !strings.HasSuffix(got, "-2026-08-20-2026-08-27.json") {
-		t.Fatalf("exportFilename(range) = %q, want sanitized suffix", got)
+	rangeSpec := dashboard.PeriodSpec{Label: "2026-08-20 → 2026-08-27"}
+	if got := dashboard.ExportFilename(rangeSpec); !strings.HasSuffix(got, "-2026-08-20-2026-08-27.json") {
+		t.Fatalf("dashboard.ExportFilename(range) = %q, want sanitized suffix", got)
 	}
 }
 
@@ -223,8 +224,8 @@ func TestFormattingHelpers(t *testing.T) {
 	if got := percent(0, 0); got != "0.0%" {
 		t.Fatalf("percent(0,0) = %q", got)
 	}
-	if got := formatDuration(48 * time.Hour); got != "2d" {
-		t.Fatalf("formatDuration(48h) = %q", got)
+	if got := dashboard.FormatDuration(48 * time.Hour); got != "2d" {
+		t.Fatalf("dashboard.FormatDuration(48h) = %q", got)
 	}
 	if got := latencyLabel(repository.LatencyStats{Count: 0}); got != "no data" {
 		t.Fatalf("latencyLabel(empty) = %q", got)
@@ -244,7 +245,7 @@ func TestBuildErrorsMessage(t *testing.T) {
 		},
 		Broadcast: []service.ErrorCount{{Message: "flood", Count: 4}},
 	}
-	spec := periodSpec{start: time.Now().Add(-24 * time.Hour), end: time.Now(), isRelative: true}
+	spec := dashboard.PeriodSpec{Start: time.Now().Add(-24 * time.Hour), End: time.Now(), IsRelative: true}
 
 	blocks := buildErrorsMessage(stats, spec)
 	if len(blocks) != 2 {
@@ -271,7 +272,7 @@ func TestBuildErrorsMessage(t *testing.T) {
 }
 
 func TestBuildErrorsMessageEmpty(t *testing.T) {
-	spec := periodSpec{start: time.Now().Add(-24 * time.Hour), end: time.Now(), isRelative: true}
+	spec := dashboard.PeriodSpec{Start: time.Now().Add(-24 * time.Hour), End: time.Now(), IsRelative: true}
 	blocks := buildErrorsMessage(&service.ErrorStatsData{}, spec)
 
 	out, err := json.Marshal(models.InputRichMessage{Blocks: blocks})

@@ -176,6 +176,47 @@ services:
       - raspishika-network
     restart: unless-stopped
 
+  # Веб-дашборд администратора: статистика и экспорт в браузере.
+  # Доступ Protected токеном DASHBOARD_TOKEN. Порт проброшен только на
+  # loopback хоста (127.0.0.1:8081), поэтому доступен через SSH-туннель:
+  #   ssh -L 8081:localhost:8081 user@vps
+  #   http://localhost:8081/?token=<DASHBOARD_TOKEN>
+  dashboard:
+    image: azzimoda/raspishika-bot:${IMAGE_TAG:-latest}
+    container_name: raspishika-dashboard
+    entrypoint: /app/dashboard
+    environment:
+      - ADMIN_BOT_TOKEN=${ADMIN_BOT_TOKEN}
+      - ADMIN_ID=${ADMIN_ID}
+      - DASHBOARD_TOKEN=${DASHBOARD_TOKEN}
+      - SCRAPER_HOST=api
+      - SCRAPER_PORT=8080
+      - LOG_LEVEL=${LOG_LEVEL:-debug}
+      - LOG_DIR=${DASHBOARD_LOG_DIR:-/app/storage/logs/dashboard/}
+      - TZ=Asia/Yekaterinburg
+      - DB_DRIVER=${DB_DRIVER:-sqlite3}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=${DB_NAME:-raspishika}
+      - DB_SSLMODE=${DB_SSLMODE:-disable}
+      - DB_FILE=/app/storage/database/data.db
+      - DB_MIGRATION_DIR=migrations
+      - DB_AUTO_MIGRATE=false
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+    volumes:
+      - ./storage:/app/storage
+    networks:
+      - raspishika-network
+    restart: unless-stopped
+
   vkbot:
     image: azzimoda/raspishika-bot:${IMAGE_TAG:-latest}
     container_name: raspishika-vkbot

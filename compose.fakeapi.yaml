@@ -165,6 +165,47 @@ services:
       - raspishika-network
     restart: unless-stopped
 
+  # Веб-дашборд администратора: статистика и экспорт в браузере.
+  # Доступ Protected токеном DASHBOARD_TOKEN. Порт проброшен только на
+  # loopback хоста (127.0.0.1:8081), поэтому доступен через SSH-туннель:
+  #   ssh -L 8081:localhost:8081 user@vps
+  #   http://localhost:8081/?token=<DASHBOARD_TOKEN>
+  dashboard:
+    build:
+      context: .
+      dockerfile: bot.Dockerfile
+    container_name: raspishika-dashboard
+    entrypoint: /app/dashboard
+    environment:
+      - ADMIN_BOT_TOKEN=${ADMIN_BOT_TOKEN}
+      - ADMIN_ID=${ADMIN_ID:-0}
+      - DASHBOARD_TOKEN=${DASHBOARD_TOKEN}
+      - SCRAPER_HOST=api
+      - SCRAPER_PORT=8080
+      - LOG_LEVEL=${LOG_LEVEL:-debug}
+      - DB_DRIVER=postgres
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD:-raspishika}
+      - DB_NAME=raspishika
+      - DB_SSLMODE=disable
+      - DB_AUTO_MIGRATE=false
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+      db:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+    networks:
+      - raspishika-network
+    restart: unless-stopped
+
   vkbot:
     build:
       context: .

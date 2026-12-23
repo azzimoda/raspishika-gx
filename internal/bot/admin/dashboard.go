@@ -1,13 +1,11 @@
 package adminbot
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
-	"strings"
-	"time"
 
 	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
+	"github.com/azzimoda/raspishika-gx/internal/dashboard"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/repository"
 	"github.com/azzimoda/raspishika-gx/internal/service"
@@ -17,7 +15,7 @@ import (
 
 // buildDashboard assembles the rich message blocks of the admin dashboard:
 // general statistics for the given period plus current configuration stats.
-func buildDashboard(general *service.GeneralStatsData, config *service.ConfigStatsData, spec periodSpec) []models.InputRichBlock {
+func buildDashboard(general *service.GeneralStatsData, config *service.ConfigStatsData, spec dashboard.PeriodSpec) []models.InputRichBlock {
 	var blocks []models.InputRichBlock
 	blocks = append(blocks, buildGeneralSection(general)...)
 	blocks = append(blocks, blockDivider())
@@ -25,17 +23,17 @@ func buildDashboard(general *service.GeneralStatsData, config *service.ConfigSta
 
 	return []models.InputRichBlock{
 		blockHeading("Dashboard", 1),
-		blockDetails(fmt.Sprintf("General: %s", generalPeriodLabel(spec)), false, blocks...),
+		blockDetails(fmt.Sprintf("General: %s", dashboard.GeneralPeriodLabel(spec)), false, blocks...),
 	}
 }
 
 // buildErrorsMessage assembles the rich message blocks of the /errors report:
 // the most frequent update-handler and broadcast-delivery errors for the
 // period, each source as its own fold sorted by frequency.
-func buildErrorsMessage(stats *service.ErrorStatsData, spec periodSpec) []models.InputRichBlock {
+func buildErrorsMessage(stats *service.ErrorStatsData, spec dashboard.PeriodSpec) []models.InputRichBlock {
 	var blocks []models.InputRichBlock
 	blocks = append(blocks,
-		blockParagraph(textLabelValue("Period", generalPeriodLabel(spec))),
+		blockParagraph(textLabelValue("Period", dashboard.GeneralPeriodLabel(spec))),
 		blockParagraph(textLabelValue("Errors", fmt.Sprintf("updates %d · broadcast %d",
 			stats.UpdatesTotal, stats.BroadcastTotal))),
 	)
@@ -58,33 +56,8 @@ func buildErrorsMessage(stats *service.ErrorStatsData, spec periodSpec) []models
 
 	return []models.InputRichBlock{
 		blockHeading("Errors", 1),
-		blockDetails(fmt.Sprintf("Summary: %s", generalPeriodLabel(spec)), true, blocks...),
+		blockDetails(fmt.Sprintf("Summary: %s", dashboard.GeneralPeriodLabel(spec)), true, blocks...),
 	}
-}
-
-// dashboardExport is the JSON file payload exported from a dashboard: the
-// general+config statistics for the given period plus its human label.
-type dashboardExport struct {
-	Period  string                    `json:"period"`
-	General *service.GeneralStatsData `json:"general"`
-	Config  *service.ConfigStatsData  `json:"config"`
-	Errors  *service.ErrorStatsData   `json:"errors,omitempty"`
-}
-
-// exportStatsPayload renders the dashboard statistics as an indented JSON file
-// payload ready to be sent as a document. The errors statistics are optional
-// and omitted when nil.
-func exportStatsPayload(general *service.GeneralStatsData, config *service.ConfigStatsData, errors *service.ErrorStatsData, spec periodSpec) ([]byte, error) {
-	payload, err := json.MarshalIndent(dashboardExport{
-		Period:  generalPeriodLabel(spec),
-		General: general,
-		Config:  config,
-		Errors:  errors,
-	}, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(payload, '\n'), nil
 }
 
 // dashboardExportMarkup builds the inline keyboard attached to the dashboard
@@ -95,29 +68,6 @@ func dashboardExportMarkup(period string) models.ReplyMarkup {
 			{{Text: "Export JSON", CallbackData: botutil.CallbackCommandExportStats + "\n" + period}},
 		},
 	}
-}
-
-// exportFilename builds a file name for the dashboard export, e.g.
-// "dashboard-2026-09-01-1d.json".
-func exportFilename(spec periodSpec) string {
-	period := "period"
-	if spec.isRelative {
-		period = formatDuration(spec.end.Sub(spec.start))
-	} else if spec.label != "" {
-		period = strings.NewReplacer(" ", "", "→", "-", ":", "").Replace(spec.label)
-	}
-	return fmt.Sprintf("dashboard-%s-%s.json", time.Now().In(statsTZ).Format("2006-01-02"), period)
-}
-
-// generalPeriodLabel renders a human description of the statistics window.
-func generalPeriodLabel(spec periodSpec) string {
-	if spec.label != "" {
-		return spec.label
-	}
-	if spec.isRelative {
-		return fmt.Sprintf("last %s", formatDuration(spec.end.Sub(spec.start)))
-	}
-	return fmt.Sprintf("%s → %s", formatMomentLocal(spec.start), formatMomentLocal(spec.end))
 }
 
 func buildGeneralSection(general *service.GeneralStatsData) []models.InputRichBlock {
@@ -247,23 +197,6 @@ func percent(total, part int) string {
 		return "0.0%"
 	}
 	return fmt.Sprintf("%.1f%%", float64(part)/float64(total)*100)
-}
-
-func formatDuration(d time.Duration) string {
-	switch {
-	case d%(365*24*time.Hour) == 0:
-		return fmt.Sprintf("%dy", d/(365*24*time.Hour))
-	case d%(30*24*time.Hour) == 0:
-		return fmt.Sprintf("%dm", d/(30*24*time.Hour))
-	case d%(7*24*time.Hour) == 0:
-		return fmt.Sprintf("%dw", d/(7*24*time.Hour))
-	case d%(24*time.Hour) == 0:
-		return fmt.Sprintf("%dd", d/(24*time.Hour))
-	case d%time.Hour == 0:
-		return fmt.Sprintf("%dh", d/time.Hour)
-	default:
-		return d.String()
-	}
 }
 
 func latencyLabel(latency repository.LatencyStats) string {

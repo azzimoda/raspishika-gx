@@ -9,6 +9,7 @@ import (
 	"time"
 
 	botutil "github.com/azzimoda/raspishika-gx/internal/bot/util"
+	"github.com/azzimoda/raspishika-gx/internal/dashboard"
 	"github.com/azzimoda/raspishika-gx/internal/model"
 	"github.com/azzimoda/raspishika-gx/internal/reporter"
 	"github.com/azzimoda/raspishika-gx/internal/service"
@@ -159,9 +160,9 @@ Errors (/errors <period>)
 func (h *handler) handleCmdDashboard(ctx context.Context, b *bot.Bot, update *models.Update) {
 	_, args := botutil.ParseCommand(update.Message.Text)
 
-	spec, ok := parsePeriodSpec(args)
+	spec, ok := dashboard.ParsePeriodSpec(args)
 	if !ok {
-		spec, _ = parsePeriodSpec("1d")
+		spec, _ = dashboard.ParsePeriodSpec("1d")
 		args = "1d"
 	}
 
@@ -169,7 +170,7 @@ func (h *handler) handleCmdDashboard(ctx context.Context, b *bot.Bot, update *mo
 	var generalStats *service.GeneralStatsData
 	var configStats *service.ConfigStatsData
 	g.Go(func() (err error) {
-		generalStats, err = h.Stats.GetGeneralStats(gctx, spec.start, spec.end)
+		generalStats, err = h.Stats.GetGeneralStats(gctx, spec.Start, spec.End)
 		return err
 	})
 	g.Go(func() (err error) {
@@ -193,13 +194,13 @@ func (h *handler) handleCmdDashboard(ctx context.Context, b *bot.Bot, update *mo
 func (h *handler) handleCmdErrors(ctx context.Context, b *bot.Bot, update *models.Update) {
 	_, args := botutil.ParseCommand(update.Message.Text)
 
-	spec, ok := parsePeriodSpec(args)
+	spec, ok := dashboard.ParsePeriodSpec(args)
 	if !ok {
-		spec, _ = parsePeriodSpec("1d")
+		spec, _ = dashboard.ParsePeriodSpec("1d")
 		args = "1d"
 	}
 
-	errorStats, err := h.Stats.GetErrorStats(ctx, spec.start, spec.end)
+	errorStats, err := h.Stats.GetErrorStats(ctx, spec.Start, spec.End)
 	if err != nil {
 		h.Report().Err(err).Msg("Failed to collect error statistics")
 		return
@@ -221,9 +222,9 @@ func (h *handler) handleExportStats(ctx context.Context, b *bot.Bot, update *mod
 	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{CallbackQueryID: update.CallbackQuery.ID})
 
 	period := botutil.ParseCallbackData(update.CallbackQuery.Data).Arg(0)
-	spec, ok := parsePeriodSpec(period)
+	spec, ok := dashboard.ParsePeriodSpec(period)
 	if !ok {
-		spec, _ = parsePeriodSpec("1d")
+		spec, _ = dashboard.ParsePeriodSpec("1d")
 	}
 
 	g, gctx := errgroup.WithContext(ctx)
@@ -231,7 +232,7 @@ func (h *handler) handleExportStats(ctx context.Context, b *bot.Bot, update *mod
 	var configStats *service.ConfigStatsData
 	var errorStats *service.ErrorStatsData
 	g.Go(func() (err error) {
-		generalStats, err = h.Stats.GetGeneralStats(gctx, spec.start, spec.end)
+		generalStats, err = h.Stats.GetGeneralStats(gctx, spec.Start, spec.End)
 		return err
 	})
 	g.Go(func() (err error) {
@@ -239,7 +240,7 @@ func (h *handler) handleExportStats(ctx context.Context, b *bot.Bot, update *mod
 		return err
 	})
 	g.Go(func() (err error) {
-		errorStats, err = h.Stats.GetErrorStats(gctx, spec.start, spec.end)
+		errorStats, err = h.Stats.GetErrorStats(gctx, spec.Start, spec.End)
 		return err
 	})
 	if err := g.Wait(); err != nil {
@@ -250,7 +251,7 @@ func (h *handler) handleExportStats(ctx context.Context, b *bot.Bot, update *mod
 		return
 	}
 
-	payload, err := exportStatsPayload(generalStats, configStats, errorStats, spec)
+	payload, err := dashboard.ExportStatsPayload(generalStats, configStats, errorStats, spec)
 	if err != nil {
 		h.Report().Err(err).Msg("Failed to build export payload")
 		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
@@ -261,8 +262,8 @@ func (h *handler) handleExportStats(ctx context.Context, b *bot.Bot, update *mod
 
 	_, err = b.SendDocument(ctx, &bot.SendDocumentParams{
 		ChatID:   update.CallbackQuery.Message.Message.Chat.ID,
-		Document: &models.InputFileUpload{Filename: exportFilename(spec), Data: bytes.NewReader(payload)},
-		Caption:  fmt.Sprintf("Статистика дашборда: %s", generalPeriodLabel(spec)),
+		Document: &models.InputFileUpload{Filename: dashboard.ExportFilename(spec), Data: bytes.NewReader(payload)},
+		Caption:  fmt.Sprintf("Статистика дашборда: %s", dashboard.GeneralPeriodLabel(spec)),
 	})
 	if err != nil {
 		h.Report().Err(err).Msg("Failed to send export document")

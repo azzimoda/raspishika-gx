@@ -48,6 +48,8 @@ const (
 	KeyAdminBotToken = "admin_bot_token"
 	KeyAdminID       = "admin_id"
 
+	KeyDashboardToken = "dashboard_token"
+
 	KeyVKToken      = "vk_group_token"
 	KeyVKGroupID    = "vk_group_id"
 	KeyVKAPIVersion = "vk_api_version"

@@ -9,7 +9,7 @@ STACK       ?=
 STACK_FLAG   = $(if $(STACK),-f compose.$(STACK).yaml,)
 
 # Compose stacks: up-fake/up-local, torn down with down-fake-ro/down-local-ro.
-.PHONY: all help deps fmt fmt-check vet build build-bot build-adminbot build-api build-fakeapi build-fakebot build-vkbot build-fakevkbot build-justray-rotate install-justray-rotate uninstall-justray-rotate install-justray-inbound-proxy uninstall-justray-inbound-proxy test test-race test-pg docs check run-api run-fakeapi run-fakebot run-adminbot run-vkbot run-fakevkbot copy-db bump-proxy up up-fake up-local down down-fake-ro down-local-ro rollback logs clean
+.PHONY: all help deps fmt fmt-check vet build build-bot build-adminbot build-api build-dashboard build-fakeapi build-fakebot build-vkbot build-fakevkbot build-justray-rotate install-justray-rotate uninstall-justray-rotate install-justray-inbound-proxy uninstall-justray-inbound-proxy test test-race test-pg docs check run-api run-dashboard run-fakeapi run-fakebot run-adminbot run-vkbot run-fakevkbot copy-db bump-proxy up up-fake up-local down down-fake-ro down-local-ro rollback logs clean
 
 BIN_DIR   ?= $(HOME)/.local/bin
 UNIT_DIR  ?= $(HOME)/.config/systemd/user
@@ -33,6 +33,7 @@ help:
 	@echo "  build-bot    build only the bot (./cmd/bot, needs CGO and Chromium)"
 	@echo "  build-adminbot  build the admin bot (./cmd/adminbot)"
 	@echo "  build-api    build the scraper API (./cmd/api)"
+	@echo "  build-dashboard  build the web dashboard (./cmd/dashboard)"
 	@echo "  build-fakeapi  build the demo API (./cmd/fakeapi)"
 	@echo "  build-fakebot  build the API-less demo bot (./cmd/fakebot)"
 	@echo "  build-vkbot    build the VK community bot (./cmd/vkbot)"
@@ -49,6 +50,7 @@ help:
 	@echo "  check        fmt-check + vet + test + build"
 	@echo "  docs         regenerate Swagger docs (go generate ./...)"
 	@echo "  run-api      go run ./cmd/api (needs Redis)"
+	@echo "  run-dashboard go run ./cmd/dashboard (needs the stack: DB, ADMIN_ID, DASHBOARD_TOKEN)"
 	@echo "  run-fakeapi  go run ./cmd/fakeapi"
 	@echo "  run-fakebot  go run ./cmd/fakebot"
 	@echo "  run-adminbot go run ./cmd/adminbot (needs the stack: DB, API, ADMIN_ID)"
@@ -86,6 +88,9 @@ build-adminbot:
 
 build-api:
 	$(GO) build ./cmd/api
+
+build-dashboard:
+	$(GO) build ./cmd/dashboard
 
 build-fakeapi:
 	$(GO) build ./cmd/fakeapi
@@ -187,6 +192,9 @@ docs:
 
 run-api:
 	$(GO) run ./cmd/api
+
+run-dashboard:
+	$(GO) run ./cmd/dashboard
 
 run-fakeapi:
 	$(GO) run ./cmd/fakeapi
