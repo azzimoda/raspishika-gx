@@ -327,15 +327,15 @@ async function loadStats() {
     ]);
     if (g.ChatsByPlatform && Object.keys(g.ChatsByPlatform).length) {
       const rows = Object.entries(g.ChatsByPlatform).map(([k, v]) => [k, formatNumber(v)]);
-      renderTable('chatsTable', ['Платформа', 'Чаты'], rows, 'Нет данных по платформам');
       renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Чаты по платформам</h3><div id="chatsTable"></div>');
+      renderTable('chatsTable', ['Платформа', 'Чаты'], rows, 'Нет данных по платформам');
     } else {
       renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML);
     }
     if (g.Departments && g.Departments.length) {
       const rows = g.Departments.map(d => [d.Name, formatNumber(d.Count)]);
-      renderTable('chatsTable2', ['Отдел', 'Чаты'], rows, 'Нет данных по отделам');
       renderSection('chatsDetails', document.getElementById('chatsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Чаты по отделам</h3><div id="chatsTable2"></div>');
+      renderTable('chatsTable2', ['Отдел', 'Чаты'], rows, 'Нет данных по отделам');
     }
 
     // Группы
@@ -345,8 +345,8 @@ async function loadStats() {
     ]);
     if (g.TopGroups && g.TopGroups.length) {
       const rows = g.TopGroups.map(t => [t.Name, formatNumber(t.Count)]);
-      renderTable('groupsTable', ['Группа', 'Чаты'], rows, 'Нет данных по топ-группам');
       renderSection('groupsDetails', document.getElementById('groupsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Топ групп по чатам</h3><div id="groupsTable"></div>');
+      renderTable('groupsTable', ['Группа', 'Чаты'], rows, 'Нет данных по топ-группам');
     }
 
     // Апдейты
@@ -358,8 +358,8 @@ async function loadStats() {
     ]);
     if (g.UpdatesByKind && Object.keys(g.UpdatesByKind).length) {
       const rows = Object.entries(g.UpdatesByKind).map(([k, v]) => [k, formatNumber(v)]);
-      renderTable('updatesTable', ['Тип', 'Количество'], rows, 'Нет данных по типам');
       renderSection('updatesDetails', document.getElementById('updatesDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Апдейты по типам</h3><div id="updatesTable"></div>');
+      renderTable('updatesTable', ['Тип', 'Количество'], rows, 'Нет данных по типам');
     }
 
     // Рассылка
@@ -370,8 +370,8 @@ async function loadStats() {
     ]);
     if (g.BroadcastByKind && g.BroadcastByKind.length) {
       const rows = g.BroadcastByKind.map(b => [b.KindLabel || b.Kind, formatNumber(b.Tasks), formatNumber(b.Groups), b.AvgElapsedMs + ' мс']);
-      renderTable('broadcastTable', ['Тип', 'Задачи', 'Группы', 'Среднее (мс)'], rows, 'Нет данных по типам рассылок');
       renderSection('broadcastDetails', document.getElementById('broadcastDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Задачи рассылки по типам</h3><div id="broadcastTable"></div>');
+      renderTable('broadcastTable', ['Тип', 'Задачи', 'Группы', 'Среднее (мс)'], rows, 'Нет данных по типам рассылок');
     }
 
     // Запросы
@@ -381,13 +381,13 @@ async function loadStats() {
     ]);
     if (g.TopRequestedSchedules && g.TopRequestedSchedules.length) {
       const rows = g.TopRequestedSchedules.map(t => [t.Name, formatNumber(t.Count)]);
-      renderTable('requestsTable', ['Группа / Преподаватель', 'Запросы'], rows, 'Нет данных по запросам');
       renderSection('requestsDetails', document.getElementById('requestsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Топ запрошенных расписаний</h3><div id="requestsTable"></div>');
+      renderTable('requestsTable', ['Группа / Преподаватель', 'Запросы'], rows, 'Нет данных по запросам');
     }
     if (g.RequestsByHour && g.RequestsByHour.length) {
       const rows = g.RequestsByHour.map(t => [t.Time, formatNumber(t.Count)]);
-      renderTable('requestsTable2', ['Час', 'Запросы'], rows, 'Нет данных по часам');
       renderSection('requestsDetails', document.getElementById('requestsDetails').innerHTML + '<h3 style="margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#475569">Запросы по часам</h3><div id="requestsTable2"></div>');
+      renderTable('requestsTable2', ['Час', 'Запросы'], rows, 'Нет данных по часам');
     }
 
     // Ошибки
